@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lawine: avalanche outlook for Austria</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Lawine</h1>
+    <p>Avalanche outlook for Austria: which regions, mountains and pistes, and at what time of day</p>
+  </div>
+  <nav id="days" aria-label="Day"></nav>
+</header>
+
+<div class="notice">
+  <strong>Read the official bulletin before you go.</strong>
+  Open pistes are checked and secured by the lift company. The piste ranking shows where the most loaded steep
+  ground sits above a piste: the runs most likely to be closed, and where leaving the piste is most dangerous.
+  <a id="official-link" href="https://www.lawinen.at" target="_blank" rel="noopener">Official bulletins: lawinen.at</a>
+</div>
+
+<main>
+  <section class="mapwrap">
+    <div id="map"></div>
+    <div class="hourbar">
+      <label for="hour">Time of day</label>
+      <input id="hour" type="range" min="-1" max="23" value="-1" step="1">
+      <output id="hourlabel">whole day</output>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <aside>
+    <div class="tabs" role="tablist">
+      <button data-tab="pistes" class="on">Pistes</button>
+      <button data-tab="peaks">Mountains</button>
+      <button data-tab="regions">Regions</button>
+      <button data-tab="about">How good is it?</button>
+    </div>
+    <div class="filters" id="filters">
+      <select id="province" aria-label="Province"><option value="">All of Austria</option></select>
+      <input id="search" type="search" placeholder="Search name or ski area">
+      <label class="check" id="routes-wrap"><input id="routes" type="checkbox" checked> ski routes</label>
+    </div>
+    <div id="detail" hidden></div>
+    <ol id="list"></ol>
+    <div id="about" hidden></div>
+  </aside>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

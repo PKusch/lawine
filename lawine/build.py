@@ -1,0 +1,211 @@
+"""Daily update: fetch today's data, run the model, write the files the web page reads.
+
+    python -m lawine.build            # refresh the forecast
+    python -m lawine.build --train    # retrain first (once a season is enough)
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import pickle
+import sys
+
+import numpy as np
+import shapely
+from shapely.geometry import mapping, shape
+
+from . import features, physics, sources, terrain, train
+
+WEB = sources.ROOT / "web" / "data"
+DAYS = 5
+LEVEL_WEIGHT = {1: 0.25, 2: 0.5, 3: 1.0, 4: 2.0, 5: 4.0}   # danger roughly doubles per level
+LEVEL_NAME = {1: "low", 2: "moderate", 3: "considerable", 4: "high", 5: "very high"}
+HOURS = list(range(24))
+
+
+def merged_daily(hist: dict | None, fc: dict) -> dict:
+    """Past days from the stored-forecast archive, today onwards from the live forecast."""
+    if not hist:
+        return fc
+    first = fc["time"][0]
+    keep = [i for i, t in enumerate(hist["time"]) if t < first]
+    return {k: [hist[k][i] for i in keep] + list(fc[k]) for k in fc}
+
+
+def band_levels(level: int, official: dict | None, ref_m: float) -> np.ndarray:
+    """Danger level per height band."""
+    out = np.full(len(terrain.BANDS), float(level))
+    if official:
+        out[:] = 0
+        for r in official["ratings"]:
+            lo, hi = physics._bound(r["lower"], 0), physics._bound(r["upper"], 9999)
+            for i, b in enumerate(terrain.BANDS):
+                if lo <= b < hi or (lo == 0 and hi == 9999):
+                    out[i] = max(out[i], r["level"])
+        out[out == 0] = official["level"]
+    else:
+        low = np.array(terrain.BANDS) < ref_m - 500
+        out[low] = np.maximum(1, out[low] - 1)
+    return out
+
+
+def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None) -> tuple[str, str]:
+    """Main problem of the day and one plain sentence on why."""
+    if official and official["problems"]:
+        main = official["problems"][0]["type"]
+    else:
+        main = max(parts, key=parts.get)
+    hn = float(h["hn24"][sl].max())
+    wind = float(h["wind"][sl].max())
+    bits = []
+    if hn >= 5:
+        bits.append(f"{hn:.0f} cm of new snow in 24 h")
+    if wind >= 35:
+        wd = terrain.ASPECTS[int(terrain.aspect_index(h["wdir"][sl][int(h['wind'][sl].argmax())]))]
+        bits.append(f"{wd} wind up to {wind:.0f} km/h")
+    if float(h["rain24"][sl].max()) >= 3:
+        bits.append("rain on the snow")
+    t = float(h["temp"][sl].max())
+    if t >= 3 and not bits:
+        bits.append("thaw on the lower slopes")
+    return main, ", ".join(bits) if bits else "little new load from the weather"
+
+
+def run(today: dt.date | None = None, retrain: bool = False) -> dict:
+    today = today or dt.date.today()
+    regs = sources.regions()
+    stats = features.load_stats(regs)
+    ter = terrain.build(regs)
+    features.fetch_history(stats, today)
+    sources.fetch_bulletin_history(today)
+    if retrain or not train.MODEL.exists():
+        train.main(today)
+    model = pickle.loads(train.MODEL.read_bytes())["model"]
+    metrics = json.loads(train.METRICS.read_text())
+
+    pts = {r: (s["lat"], s["lon"], s["ref_m"]) for r, s in stats.items()}
+    fc = sources.weather_forecast(pts)
+    this = today.year if today.month >= 11 else today.year - 1
+    hist_path = sources.CACHE / "weather" / f"hist-{this}.json"
+    hist = json.loads(hist_path.read_text()) if hist_path.exists() else {}
+
+    dates = [today + dt.timedelta(days=k) for k in range(DAYS)]
+    bulletins = {d: sources.day_bulletins(d, today) for d in
+                 [today - dt.timedelta(days=k) for k in (3, 2, 1)] + dates[:2]}
+    names: dict[str, str] = {}
+    for d in sorted(bulletins):
+        for rid, rec in bulletins[d].items():
+            names[rid] = rec["name"]
+
+    n_w = len(features.NAMES)
+    region_out, fields, levels_by_region = [], {}, {}
+    for f in regs:
+        rid = f["properties"]["id"]
+        st = stats[rid]
+        if rid not in fc:
+            continue
+        daily = merged_daily(hist.get(rid), fc[rid]["daily"])
+        fdays, F = features.weather_features(daily, st["ref_m"], st["lat"], st["lon"])
+        row = {d: i for i, d in enumerate(fdays)}
+        h = physics.hourly_hazard(fc[rid]["hourly"], st["ref_m"], st["max_m"])
+        hour_day = [t.date() for t in h["times"]]
+
+        known = [bulletins[d][rid]["level"] for d in sorted(bulletins) if d < today and rid in bulletins[d]]
+        trail = [float(x) for x in known[-3:]]
+        last_official = next((bulletins[d][rid] for d in sorted(bulletins, reverse=True) if rid in bulletins[d]), None)
+        old = physics.problem_mask(last_official["problems"], ("persistent_weak_layers", "gliding_snow")) \
+            if last_official else np.zeros((len(terrain.BANDS), 8))
+
+        days_out, lv_bands = [], []
+        for k, d in enumerate(dates):
+            official = bulletins.get(d, {}).get(rid)
+            x = np.concatenate([F[row[d]], [trail[-1] if trail else np.nan, max(trail[-3:]) if trail else np.nan]])
+            m_level, p = train.decide(model, x[None, :])
+            m_level, p = int(m_level[0]), p[0]
+            level = official["level"] if official else m_level
+            trail.append(float(official["level"]) if official else float((p * np.arange(1, 6)).sum()))
+
+            sl_idx = [i for i, hd in enumerate(hour_day) if hd == d]
+            sl = slice(sl_idx[0], sl_idx[-1] + 1)
+            sub = {key: h[key][sl] for key in ("new_snow", "wind_slab", "wet_snow")}
+            old_k = old * (0.94 ** max(0, k - 1))
+            total = physics.combine(sub, official, old_k)                     # 24 x band x aspect
+            bl = band_levels(level, official, st["ref_m"])
+            weight = np.array([LEVEL_WEIGHT[int(v)] for v in bl])
+            field = total * weight[None, :, None]
+            field[:, ~h["bands_present"], :] = 0
+            fields[(rid, k)] = field
+            lv_bands.append(bl)
+
+            curve = field.max(axis=(1, 2))
+            parts = {key: float(sub[key].max()) for key in sub}
+            parts["old_snow"] = float(old_k.max())
+            main, why = describe(parts, h, sl, official)
+            peak_h = int(curve.argmax())
+            asp = field[peak_h].max(axis=0)
+            band = field[peak_h].max(axis=1)
+            days_out.append({
+                "level": level, "source": "official" if official else "model", "model_level": m_level,
+                "probs": [round(float(v), 2) for v in p],
+                "curve": [round(float(v), 2) for v in curve],
+                "window": physics.window(curve, HOURS), "main": main, "why": why,
+                "parts": {key: round(v, 2) for key, v in parts.items()},
+                "aspects": [round(float(v / (asp.max() or 1)), 2) for v in asp],
+                "bands": [round(float(v / (band.max() or 1)), 2) for v in band],
+                "hn24": round(float(h["hn24"][sl].max()), 0), "wind": round(float(h["wind"][sl].max()), 0),
+                "tmax": round(float(h["temp"][sl, :].max(axis=0)[min(2, len(terrain.BANDS) - 1)]), 0),
+                "highlights": official["highlights"] if official else "",
+                "problems": [{"type": p_["type"], "aspects": p_["aspects"], "lower": p_["lower"], "upper": p_["upper"]}
+                             for p_ in (official["problems"] if official else [])],
+            })
+        levels_by_region[rid] = [d_["level"] for d_ in days_out]
+        prov = f["properties"]["province"]
+        region_out.append({"id": rid, "name": names.get(rid, rid), "province": sources.PROVINCES[prov],
+                           "ref_m": st["ref_m"], "max_m": st["max_m"], "lat": st["lat"], "lon": st["lon"],
+                           "provider": (last_official or {}).get("provider", ""),
+                           "website": (last_official or {}).get("website", ""), "days": days_out})
+
+    def score(item, scale):
+        hist_ = np.array(item["hist"])
+        out = []
+        for k in range(DAYS):
+            fld = fields.get((item["region"], k))
+            if fld is None or hist_.sum() == 0:
+                out.append({"i": 0, "w": None, "p": 12})
+                continue
+            e = (fld * hist_[None, :, :]).sum(axis=(1, 2))                   # per hour
+            idx = 100.0 * (1.0 - np.exp(-e.max() / scale))
+            out.append({"i": int(round(idx)), "w": physics.window(e, HOURS), "p": int(e.argmax())})
+        return out
+
+    pistes = []
+    for p in ter["pistes"]:
+        if p["region"] not in levels_by_region:
+            continue
+        pistes.append({"n": p["name"], "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
+                       "top": p["top_m"], "bot": p["bottom_m"], "len": p["length_m"], "ha": p["steep_above_ha"],
+                       "f": p["faces"], "route": p.get("route", False), "d": score(p, 12.0)})
+    peaks = []
+    for p in ter["peaks"]:
+        if p["region"] not in levels_by_region or not (p["known"] or p["ele_m"] >= 2500):
+            continue
+        peaks.append({"n": p["name"], "r": p["region"], "lat": p["lat"], "lon": p["lon"], "ele": p["ele_m"],
+                      "ha": p["steep_ha"], "d": score(p, 45.0)})
+
+    geo = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"id": f["properties"]["id"]},
+         "geometry": mapping(shapely.set_precision(shape(f["geometry"]).simplify(0.003), 0.0001))}
+        for f in regs if f["properties"]["id"] in levels_by_region]}
+
+    out = {"generated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
+           "dates": [str(d) for d in dates], "bands": terrain.BANDS, "aspects": terrain.ASPECTS,
+           "level_names": LEVEL_NAME, "regions": region_out, "pistes": pistes, "peaks": peaks, "metrics": metrics}
+    WEB.mkdir(parents=True, exist_ok=True)
+    (WEB / "forecast.json").write_text(json.dumps(out, separators=(",", ":")))
+    (WEB / "regions.geojson").write_text(json.dumps(geo, separators=(",", ":")))
+    return out
+
+
+if __name__ == "__main__":
+    o = run(retrain="--train" in sys.argv)
+    print(f"{len(o['regions'])} regions, {len(o['pistes'])} pistes, {len(o['peaks'])} peaks for {o['dates'][0]}")

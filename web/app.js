@@ -1,0 +1,249 @@
+/* Lawine front end: reads data/forecast.json and data/regions.geojson. */
+const COLORS = { 1: '#ccff66', 2: '#ffff00', 3: '#ff9900', 4: '#ff0000', 5: '#7a0014' };
+const PROBLEM = {
+  new_snow: 'new snow', wind_slab: 'wind slab', wet_snow: 'wet snow', old_snow: 'weak old snow',
+  persistent_weak_layers: 'weak old snow', gliding_snow: 'gliding snow', cornices: 'cornices',
+  no_distinct_avalanche_problem: 'no single problem', favourable_situation: 'favourable',
+};
+const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null };
+let D, map, regionLayer, markerLayer, regionById = {};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hh = (h) => String(h).padStart(2, '0') + ':00';
+const win = (w) => (w ? `${hh(w[0])} to ${hh(w[1] % 24 === 0 ? 24 : w[1])}` : 'all day');
+const chip = (l) => `<span class="chip l${l}" title="danger level ${l} of 5: ${esc(D.level_names[l])}">${l}</span>`;
+
+function dayLabel(iso, i) {
+  const d = new Date(iso + 'T12:00:00');
+  const wd = d.toLocaleDateString('en-GB', { weekday: 'short' });
+  const dm = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : wd) + ', ' + dm;
+}
+
+function daySource(i) {
+  const n = D.regions.filter((r) => r.days[i].source === 'official').length;
+  if (n === D.regions.length) return 'official level';
+  if (n === 0) return 'model outlook';
+  return `official in ${n} of ${D.regions.length}`;
+}
+
+function renderDays() {
+  $('#days').innerHTML = D.dates.map((d, i) =>
+    `<button data-day="${i}" class="${i === state.day ? 'on' : ''}">${dayLabel(d, i)}<small>${daySource(i)}</small></button>`).join('');
+}
+
+function regionStyle(f) {
+  const r = regionById[f.properties.id];
+  if (!r) return { fillOpacity: 0, weight: 0 };
+  const d = r.days[state.day];
+  let op = 0.62;
+  if (state.hour >= 0) {
+    const top = Math.max(...d.curve, 0.01);
+    op = 0.12 + 0.72 * (d.curve[state.hour] / top);
+  }
+  const sel = state.sel && state.sel.r === r.id;
+  return { fillColor: COLORS[d.level], fillOpacity: op, color: sel ? '#16202a' : '#55606b', weight: sel ? 2.5 : 0.6,
+    dashArray: d.source === 'model' ? '4 3' : null };
+}
+
+function renderMap() {
+  regionLayer.setStyle(regionStyle);
+  markerLayer.clearLayers();
+  if (state.tab === 'pistes' || state.tab === 'peaks') {
+    items().slice(0, 40).forEach((it, i) => {
+      const m = L.circleMarker([it.lat, it.lon], { radius: 4 + it.d[state.day].i / 14, color: '#16202a', weight: 1.5,
+        fillColor: '#fff', fillOpacity: 0.95 });
+      m.bindTooltip(`${i + 1}. ${esc(it.n)}`);
+      m.on('click', () => select(it));
+      markerLayer.addLayer(m);
+    });
+  }
+  if (state.sel && state.sel.lat) {
+    markerLayer.addLayer(L.circleMarker([state.sel.lat, state.sel.lon], { radius: 9, color: '#0b5cab', weight: 3, fillOpacity: 0 }));
+  }
+}
+
+function items() {
+  const src = state.tab === 'peaks' ? D.peaks : D.pistes;
+  const q = state.q.trim().toLowerCase();
+  return src.filter((it) => {
+    const r = regionById[it.r];
+    if (state.province && r.province !== state.province) return false;
+    if (state.tab === 'pistes' && !state.routes && it.route) return false;
+    if (q && !(it.n.toLowerCase().includes(q) || (it.a || '').toLowerCase().includes(q) || r.name.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a, b) => b.d[state.day].i - a.d[state.day].i || b.ha - a.ha);
+}
+
+function renderList() {
+  const list = $('#list');
+  $('#about').hidden = state.tab !== 'about';
+  list.hidden = state.tab === 'about';
+  $('#filters').hidden = state.tab === 'about';
+  $('#routes-wrap').hidden = state.tab !== 'pistes';
+  if (state.tab === 'about') return renderAbout();
+  if (state.tab === 'regions') {
+    const q = state.q.trim().toLowerCase();
+    const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && (!q || r.name.toLowerCase().includes(q)))
+      .sort((a, b) => b.days[state.day].level - a.days[state.day].level || Math.max(...b.days[state.day].curve) - Math.max(...a.days[state.day].curve));
+    list.innerHTML = rs.map((r, i) => {
+      const d = r.days[state.day];
+      return `<li data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
+        <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
+        <div class="when">Most critical <b>${win(d.window)}</b></div></div>
+        <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
+    }).join('') || '<li class="empty">Nothing matches.</li>';
+    return;
+  }
+  const its = items().slice(0, 150);
+  list.innerHTML = its.map((it, i) => {
+    const d = it.d[state.day], r = regionById[it.r], rd = r.days[state.day];
+    const where = state.tab === 'peaks' ? `${it.ele} m · ${esc(r.name)}` : `${esc(it.a || r.name)} · ${it.top} to ${it.bot} m`;
+    return `<li data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
+      <div class="nm">${esc(it.n)}${it.route ? '<span class="tag">ski route</span>' : ''}</div>
+      <div class="sub">${where}</div>
+      <div class="when">${chip(rd.level)} ${d.i ? `most exposed <b>${win(d.w)}</b>` : 'no steep ground above'}</div></div>
+      <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
+  }).join('') || '<li class="empty">Nothing matches.</li>';
+  list._items = its;
+}
+
+function curveSvg(curve, w) {
+  const W = 250, H = 70, top = Math.max(...curve, 0.01);
+  const x = (h) => 4 + (h / 23) * (W - 8), y = (v) => H - 14 - (v / top) * (H - 22);
+  const pts = curve.map((v, h) => `${x(h).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const band = w ? `<rect x="${x(w[0])}" y="4" width="${Math.max(3, x(Math.min(23, w[1])) - x(w[0]))}" height="${H - 18}" fill="#ffe3b0"/>` : '';
+  const ticks = [0, 6, 12, 18, 23].map((h) => `<text x="${x(h)}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#5b6875">${h}</text>`).join('');
+  const now = state.hour >= 0 ? `<line x1="${x(state.hour)}" x2="${x(state.hour)}" y1="4" y2="${H - 14}" stroke="#0b5cab"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Exposure through the day">${band}
+    <polyline points="${pts}" fill="none" stroke="#16202a" stroke-width="2"/>${now}${ticks}</svg>`;
+}
+
+function roseSvg(vals) {
+  const c = 50, R = 36, names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const wedge = (i, v) => {
+    const a0 = ((i * 45 - 22.5 - 90) * Math.PI) / 180, a1 = ((i * 45 + 22.5 - 90) * Math.PI) / 180;
+    const p = (a) => `${(c + R * Math.cos(a)).toFixed(1)},${(c + R * Math.sin(a)).toFixed(1)}`;
+    return `<path d="M${c},${c} L${p(a0)} A${R},${R} 0 0 1 ${p(a1)} Z" fill="#16202a" fill-opacity="${(0.06 + 0.85 * v).toFixed(2)}" stroke="#fff"/>`;
+  };
+  const lab = [0, 2, 4, 6].map((i) => {
+    const a = ((i * 45 - 90) * Math.PI) / 180;
+    return `<text x="${c + 45 * Math.cos(a)}" y="${c + 45 * Math.sin(a) + 3}" font-size="9" text-anchor="middle" fill="#5b6875">${names[i]}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 100 100" width="100" role="img" aria-label="Slope directions most affected">${vals.map((v, i) => wedge(i, v)).join('')}${lab}</svg>`;
+}
+
+function renderDetail() {
+  const box = $('#detail');
+  if (!state.sel) { box.hidden = true; return; }
+  const it = state.sel, r = regionById[it.r || it.id], d = r.days[state.day];
+  const isRegion = !it.d;
+  const own = isRegion ? null : it.d[state.day];
+  const title = isRegion ? r.name : it.n;
+  const sub = isRegion ? `${r.province} · warning region up to ${r.max_m} m`
+    : it.ele ? `${it.ele} m · ${r.name}, ${r.province}`
+      : `${it.a ? it.a + ' · ' : ''}${r.name} · ${it.top} to ${it.bot} m · ${(it.len / 1000).toFixed(1)} km`;
+  const week = r.days.map((x, i) => `<div class="${x.source}">${chip(x.level)}${dayLabel(D.dates[i], i).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</div>`).join('');
+  const bands = D.bands.map((b, i) => (d.bands[i] >= 0.6 ? `${b - 250} to ${b + 250} m` : null)).filter(Boolean);
+  const official = d.source === 'official';
+  let text = '';
+  if (!isRegion) {
+    text = own.i
+      ? `<p><b>Exposure ${own.i} of 100</b>, most exposed <b>${win(own.w)}</b>. ${it.ha} hectares of steep ground (30° or more) sit above ${it.ele ? 'or around the summit' : 'this run and face it'}.</p>`
+      : '<p>No steep ground above this run on the height map.</p>';
+  }
+  box.hidden = false;
+  box.innerHTML = `<button class="close" aria-label="Close">×</button><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div>
+    <div class="week">${week}</div>${text}
+    <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
+      Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. ${esc(d.why[0].toUpperCase() + d.why.slice(1))}.</p>
+    ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
+    <div class="charts"><figure><figcaption>${isRegion ? 'Region' : 'Region'} through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}</figure>
+      <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
+    <p class="sub">Heights most affected: ${bands.join(', ') || 'no clear band'}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
+      ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>`;
+}
+
+function pct(v) { return (v * 100).toFixed(0) + '%'; }
+
+function renderAbout() {
+  const m = D.metrics, nd = m.next_day;
+  const row = (name, s) => `<tr><td>${name}</td><td>${pct(s.exact)}</td><td>${pct(s.within_one)}</td><td>${pct(s.too_low)}</td></tr>`;
+  const lead = Object.entries(m.by_lead_day).map(([k, v]) =>
+    `<tr><td>${k} day${k === '1' ? '' : 's'} ahead</td><td>${pct(v.model.exact)}</td><td>${pct(v.stays_the_same.exact)}</td><td>${pct(v.model.too_low)}</td></tr>`).join('');
+  $('#about').innerHTML = `
+    <h2>What you are looking at</h2>
+    <ul>
+      <li><b>Today and tomorrow:</b> the danger level is the official one from the seven Austrian avalanche warning services. Lawine never changes it.</li>
+      <li><b>The days after:</b> no official bulletin exists yet, so the level comes from a model. It learned from ${m.final_model_rows.toLocaleString('en')} past official ratings and the weather on those days. Regions drawn with a dashed outline use the model.</li>
+      <li><b>Time of day:</b> worked out hour by hour from the forecast: fresh snow, wind moving snow onto sheltered slopes, rain, thaw and sun on each slope direction.</li>
+      <li><b>Pistes and mountains:</b> a height map gives the steep ground (30° or more) above each run and around each summit. The exposure number (0 to 100) is high when a lot of that ground faces the directions and heights that are loaded that day.</li>
+    </ul>
+    <h2>How often the model is right</h2>
+    <p>Checked on ${esc(m.tested_on)}, a winter the model had not seen (${m.test_rows.toLocaleString('en')} region-days). "Right" means it matched the official level.</p>
+    <table><tr><th>Next-day level</th><th>Same level</th><th>Within one</th><th>Too low</th></tr>
+      ${row('Lawine model', nd.model)}${row('Weather only, not told yesterday\u2019s level', nd.weather_only_model)}
+      ${row('Guess: same as yesterday', nd.stays_the_same)}${row('Guess: always the usual level', nd.always_most_common)}</table>
+    <p>On the ${pct(m.days_when_level_changed.share)} of days when the official level changed, the model got the new level right ${pct(m.days_when_level_changed.model.exact)} of the time. "Same as yesterday" is wrong on every one of those days.</p>
+    <table><tr><th>Looking ahead</th><th>Model</th><th>Same as today</th><th>Model too low</th></tr>${lead}</table>
+    <p class="sub">The look-ahead test used the weather forecast issued close to each day, so real four-day forecasts will do somewhat worse than this table.</p>
+    <h2>What it cannot do</h2>
+    <ul>
+      <li>It cannot see inside the snow. Weak layers buried weeks ago are only known from the official bulletin; the outlook carries them forward.</li>
+      <li>It does not know which pistes are open, closed or already blasted. The lift company decides that every morning.</li>
+      <li>The height map has 26 m squares. Small steep steps and gullies are missed, and forest is not taken into account.</li>
+      <li>An exposure number is a ranking, not the chance of an avalanche.</li>
+    </ul>
+    <h2>Sources</h2>
+    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Weather: Open-Meteo, including GeoSphere Austria models. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
+}
+
+function select(it) {
+  state.sel = it;
+  if (it && it.lat) map.flyTo([it.lat, it.lon], Math.max(map.getZoom(), it.d ? 12 : 10), { duration: 0.6 });
+  renderAll();
+}
+
+function renderAll() { renderDays(); renderMap(); renderList(); renderDetail(); }
+
+async function start() {
+  const [fc, geo] = await Promise.all([fetch('data/forecast.json').then((r) => r.json()), fetch('data/regions.geojson').then((r) => r.json())]);
+  D = fc;
+  D.regions.forEach((r) => { regionById[r.id] = r; r.r = r.id; });
+  map = L.map('map', { zoomSnap: 0.5 }).setView([47.3, 12.6], 7.5);
+  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 16, opacity: 0.75,
+    attribution: 'Map: © OpenStreetMap contributors, SRTM | Style: © OpenTopoMap (CC-BY-SA)' }).addTo(map);
+  regionLayer = L.geoJSON(geo, { style: regionStyle, onEachFeature: (f, layer) => {
+    layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); });
+    layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${r.days[state.day].level}` : ''; }, { sticky: true });
+  } }).addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
+  $('#legend').innerHTML = [1, 2, 3, 4, 5].map((l) => `<div><span class="sw" style="background:${COLORS[l]}"></span>${l} ${esc(D.level_names[l])}</div>`).join('')
+    + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div>';
+  [...new Set(D.regions.map((r) => r.province))].sort().forEach((p) => $('#province').add(new Option(p, p)));
+
+  $('#days').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.day = +b.dataset.day; renderAll(); } });
+  document.querySelector('.tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    state.tab = b.dataset.tab; state.sel = null;
+    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    renderAll();
+  });
+  $('#province').addEventListener('change', (e) => { state.province = e.target.value; renderAll(); });
+  $('#search').addEventListener('input', (e) => { state.q = e.target.value; renderMap(); renderList(); });
+  $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
+  $('#hour').addEventListener('input', (e) => {
+    state.hour = +e.target.value; $('#hourlabel').textContent = state.hour < 0 ? 'whole day' : hh(state.hour);
+    renderMap(); renderDetail();
+  });
+  $('#list').addEventListener('click', (e) => {
+    const li = e.target.closest('li'); if (!li) return;
+    if (li.dataset.region) select(regionById[li.dataset.region]);
+    else if (li.dataset.i) select($('#list')._items[+li.dataset.i]);
+  });
+  $('#detail').addEventListener('click', (e) => { if (e.target.closest('.close')) { state.sel = null; renderAll(); } });
+  renderAll();
+}
+
+start().catch((err) => { document.querySelector('aside').innerHTML = `<p class="empty">Could not load the forecast. Run <code>python -m lawine.build</code> first. (${esc(err.message)})</p>`; });
