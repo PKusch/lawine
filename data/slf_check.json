@@ -1,0 +1,68 @@
+{
+ "source": "doi:10.16904/envidat.330",
+ "rows_train": 258235,
+ "rows_test": 34602,
+ "stations": 130,
+ "winters": "1997/98 to 2019/20",
+ "test_winters": [
+  2018,
+  2019
+ ],
+ "level_only": {
+  "weather only": {
+   "exact": 0.701,
+   "within_one": 0.995,
+   "too_low": 0.114,
+   "too_high": 0.185,
+   "n": 34602
+  },
+  "weather + stability numbers": {
+   "exact": 0.718,
+   "within_one": 0.996,
+   "too_low": 0.124,
+   "too_high": 0.159,
+   "n": 34602
+  },
+  "weather + full snow simulation": {
+   "exact": 0.723,
+   "within_one": 0.996,
+   "too_low": 0.112,
+   "too_high": 0.165,
+   "n": 34602
+  }
+ },
+ "with_yesterday": {
+  "same as yesterday": {
+   "exact": 0.78,
+   "within_one": 0.993,
+   "too_low": 0.109,
+   "too_high": 0.111,
+   "n": 31956
+  },
+  "weather only": {
+   "exact": 0.814,
+   "within_one": 0.999,
+   "too_low": 0.084,
+   "too_high": 0.102,
+   "n": 31956,
+   "caught_changes": 0.202
+  },
+  "weather + stability numbers": {
+   "exact": 0.814,
+   "within_one": 0.998,
+   "too_low": 0.086,
+   "too_high": 0.1,
+   "n": 31956,
+   "caught_changes": 0.192
+  },
+  "weather + full snow simulation": {
+   "exact": 0.818,
+   "within_one": 0.999,
+   "too_low": 0.083,
+   "too_high": 0.1,
+   "n": 31956,
+   "caught_changes": 0.212
+  }
+ },
+ "share_of_days_level_changed": 0.22
+}

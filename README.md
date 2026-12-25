@@ -82,6 +82,33 @@ It is a much simpler cousin of research models such as SNOWPACK (SLF) and Crocus
 (Météo-France). It runs on daily weather for one height and a shaded slope. Treat its layers
 as a rough sketch, not a snow profile.
 
+### Would a real snow simulation help? A check on Swiss data
+
+SLF in Davos published the data behind its own model: 23 winters of weather measured at 130
+Swiss mountain stations, snow layers simulated with their SNOWPACK model, and the danger
+level for each station and day. `python -m lawine.slf_check` trains Lawine's kind of model on
+it and tests on the two winters SLF set aside (2018/19 and 2019/20). Results are in
+`data/slf_check.json`.
+
+| Model is given | Not told yesterday's level | Told yesterday's level |
+|---|---|---|
+| "Same as yesterday" guess | | 78.0% |
+| Weather only | 70.1% | 81.4% |
+| Weather + full snow simulation | 72.3% | 81.8% |
+
+Plainly: a research-grade snow simulation is worth about two points when the model starts
+from nothing, and less than half a point once it knows yesterday's level. So the missing
+simulation is not what holds Lawine back.
+
+What the Swiss data does show: with weather **measured at the mountain stations**, the model
+beats "same as yesterday" by more than three points for the next day. In Austria, where
+Lawine uses forecast weather for a grid square, the two are level. Better weather at the
+height where avalanches start looks like the bigger gain. (One caveat: the "weather only"
+column includes new-snow amounts that SLF works out from the station readings with SNOWPACK.)
+
+Data: Pérez-Guillén et al., 2022, doi:10.16904/envidat.330, WSL Data Policy. Source: WSL
+Institute for Snow and Avalanche Research SLF.
+
 ## What it cannot do
 
 - It cannot see inside the snow. Weak layers buried weeks ago are only known from the official bulletin.
