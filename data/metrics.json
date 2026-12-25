@@ -1,0 +1,128 @@
+{
+ "trained_on": "winters 2022/23 to 2024/25",
+ "tested_on": "winter 2025/26",
+ "train_rows": 23195,
+ "test_rows": 8762,
+ "next_day": {
+  "model": {
+   "exact": 0.808,
+   "within_one": 1.0,
+   "too_low": 0.123,
+   "too_high": 0.069,
+   "n": 8762
+  },
+  "model_without_caution": {
+   "exact": 0.79,
+   "within_one": 1.0,
+   "too_low": 0.152,
+   "too_high": 0.058,
+   "n": 8762
+  },
+  "weather_only_model": {
+   "exact": 0.54,
+   "within_one": 0.982,
+   "too_low": 0.245,
+   "too_high": 0.215,
+   "n": 8762
+  },
+  "stays_the_same": {
+   "exact": 0.86,
+   "within_one": 0.996,
+   "too_low": 0.066,
+   "too_high": 0.074,
+   "n": 8693
+  },
+  "always_most_common": {
+   "exact": 0.387,
+   "within_one": 0.969,
+   "too_low": 0.273,
+   "too_high": 0.34,
+   "n": 8762
+  }
+ },
+ "days_when_level_changed": {
+  "share": 0.139,
+  "model": {
+   "exact": 0.419,
+   "within_one": 0.999,
+   "too_low": 0.288,
+   "too_high": 0.293,
+   "n": 1221
+  }
+ },
+ "by_lead_day": {
+  "1": {
+   "model": {
+    "exact": 0.805,
+    "within_one": 1.0,
+    "too_low": 0.131,
+    "too_high": 0.064,
+    "n": 8486
+   },
+   "stays_the_same": {
+    "exact": 0.86,
+    "within_one": 0.996,
+    "too_low": 0.067,
+    "too_high": 0.073,
+    "n": 8486
+   }
+  },
+  "2": {
+   "model": {
+    "exact": 0.731,
+    "within_one": 0.999,
+    "too_low": 0.165,
+    "too_high": 0.105,
+    "n": 8486
+   },
+   "stays_the_same": {
+    "exact": 0.754,
+    "within_one": 0.987,
+    "too_low": 0.118,
+    "too_high": 0.128,
+    "n": 8486
+   }
+  },
+  "3": {
+   "model": {
+    "exact": 0.698,
+    "within_one": 0.999,
+    "too_low": 0.175,
+    "too_high": 0.127,
+    "n": 8486
+   },
+   "stays_the_same": {
+    "exact": 0.693,
+    "within_one": 0.977,
+    "too_low": 0.146,
+    "too_high": 0.161,
+    "n": 8486
+   }
+  },
+  "4": {
+   "model": {
+    "exact": 0.674,
+    "within_one": 0.998,
+    "too_low": 0.185,
+    "too_high": 0.141,
+    "n": 8486
+   },
+   "stays_the_same": {
+    "exact": 0.663,
+    "within_one": 0.969,
+    "too_low": 0.157,
+    "too_high": 0.18,
+    "n": 8486
+   }
+  }
+ },
+ "level_mix_test": {
+  "1": 2976,
+  "2": 3394,
+  "3": 2117,
+  "4": 275,
+  "5": 0
+ },
+ "caution_rule": 0.4,
+ "final_model_rows": 35238
+}

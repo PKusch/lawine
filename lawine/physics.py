@@ -107,6 +107,7 @@ def hourly_hazard(hourly: dict, ref_m: float, max_m: float) -> dict:
                   + 0.75 * near_zero[:, :, None] * sun[:, None, :], 0, 1)
 
     top = np.array([b - 250 <= max_m for b in BANDS])                 # bands that exist in the region
+    top[0] = True                                                     # the lowest band takes everything below it
     for a in (new, slab, wet):
         a[:, ~top] = 0
     new3 = np.repeat(new[:, :, None], 8, axis=2)

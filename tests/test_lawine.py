@@ -222,3 +222,8 @@ def test_past_days_come_from_the_archive_and_today_from_the_forecast():
     out = build.merged_daily(hist, fc)
     assert out["time"] == ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"]
     assert out["snowfall_sum"] == [1, 2, 30, 40]
+
+
+def test_a_region_below_1000_m_still_has_its_lowest_band():
+    h = physics.hourly_hazard(_hours(snowfall=[2.0] * 96), 1200, 815)
+    assert h["bands_present"].tolist() == [True, False, False, False, False]

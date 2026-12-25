@@ -29,8 +29,25 @@ chance of an avalanche.
    each summit, split by height and by the direction the slope faces. That is laid over the
    day's picture to get an exposure number from 0 to 100.
 
-The model is tested on a full winter it never saw. The scores are written to
-`data/metrics.json` by the training run and shown in the app under "How good is it?".
+## How good is the model
+
+Tested on winter 2025/26, which the model never saw (8,762 region-days). "Right" means it
+matched the official level. The numbers are in `data/metrics.json`.
+
+| Looking ahead | Model right | "Same as today" right |
+|---|---|---|
+| 1 day | 81% | 86% |
+| 2 days | 73% | 75% |
+| 3 days | 70% | 69% |
+| 4 days | 67% | 66% |
+
+Plainly: for the next day the model does **not** beat the simple guess that the level stays
+the same. It draws level from three days out. Its one real advantage is the days when the
+level changes: it gets the new level right 42% of the time, where "same as today" is always
+wrong. It is within one level of the official rating almost every time.
+
+That is why Lawine shows the official level whenever one exists, and uses the model only for
+the days after.
 
 ## What it cannot do
 

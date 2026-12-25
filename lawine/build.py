@@ -49,13 +49,13 @@ def band_levels(level: int, official: dict | None, ref_m: float) -> np.ndarray:
     return out
 
 
-def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None) -> tuple[str, str]:
+def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None, hi: np.ndarray) -> tuple[str, str]:
     """Main problem of the day and one plain sentence on why."""
     if official and official["problems"]:
         main = official["problems"][0]["type"]
     else:
         main = max(parts, key=parts.get)
-    hn = float(h["hn24"][sl].max())
+    hn = float(h["hn24"][sl][:, hi].max())
     wind = float(h["wind"][sl].max())
     bits = []
     if hn >= 5:
@@ -63,11 +63,11 @@ def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None)
     if wind >= 35:
         wd = terrain.ASPECTS[int(terrain.aspect_index(h["wdir"][sl][int(h['wind'][sl].argmax())]))]
         bits.append(f"{wd} wind up to {wind:.0f} km/h")
-    if float(h["rain24"][sl].max()) >= 3:
+    if float(h["rain24"][sl][:, hi].max()) >= 3:
         bits.append("rain on the snow")
-    t = float(h["temp"][sl].max())
+    t = float(h["temp"][sl][:, hi].max())
     if t >= 3 and not bits:
-        bits.append("thaw on the lower slopes")
+        bits.append(f"thaw, up to {t:.0f} °C on the slopes")
     return main, ", ".join(bits) if bits else "little new load from the weather"
 
 
@@ -119,7 +119,12 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
         days_out, lv_bands = [], []
         for k, d in enumerate(dates):
             official = bulletins.get(d, {}).get(rid)
-            x = np.concatenate([F[row[d]], [trail[-1] if trail else np.nan, max(trail[-3:]) if trail else np.nan]])
+            before = bulletins.get(d - dt.timedelta(days=1), {}).get(rid)
+            extra = features.bulletin_lags(before)
+            if not before and last_official:                                  # problems as last known, no tendency
+                extra = [np.nan] + features.bulletin_lags(last_official)[1:]
+            x = np.concatenate([F[row[d]], [trail[-1] if trail else np.nan, max(trail[-3:]) if trail else np.nan],
+                                extra])
             m_level, p = train.decide(model, x[None, :])
             m_level, p = int(m_level[0]), p[0]
             level = official["level"] if official else m_level
@@ -128,7 +133,10 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
             sl_idx = [i for i, hd in enumerate(hour_day) if hd == d]
             sl = slice(sl_idx[0], sl_idx[-1] + 1)
             sub = {key: h[key][sl] for key in ("new_snow", "wind_slab", "wet_snow")}
-            old_k = old * (0.94 ** max(0, k - 1))
+            old_k = 0.6 * old * (0.94 ** max(0, k - 1))
+            hi = h["bands_present"] & (np.array(terrain.BANDS) >= st["ref_m"] - 750)   # where avalanches start
+            if not hi.any():
+                hi = h["bands_present"]
             total = physics.combine(sub, official, old_k)                     # 24 x band x aspect
             bl = band_levels(level, official, st["ref_m"])
             weight = np.array([LEVEL_WEIGHT[int(v)] for v in bl])
@@ -137,10 +145,10 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
             fields[(rid, k)] = field
             lv_bands.append(bl)
 
-            curve = field.max(axis=(1, 2))
-            parts = {key: float(sub[key].max()) for key in sub}
-            parts["old_snow"] = float(old_k.max())
-            main, why = describe(parts, h, sl, official)
+            curve = field[:, hi, :].mean(axis=(1, 2))
+            parts = {key: float(sub[key][:, hi, :].mean(axis=2).max()) for key in sub}
+            parts["old_snow"] = float(old_k[hi].mean())
+            main, why = describe(parts, h, sl, official, hi)
             peak_h = int(curve.argmax())
             asp = field[peak_h].max(axis=0)
             band = field[peak_h].max(axis=1)
@@ -152,7 +160,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
                 "parts": {key: round(v, 2) for key, v in parts.items()},
                 "aspects": [round(float(v / (asp.max() or 1)), 2) for v in asp],
                 "bands": [round(float(v / (band.max() or 1)), 2) for v in band],
-                "hn24": round(float(h["hn24"][sl].max()), 0), "wind": round(float(h["wind"][sl].max()), 0),
+                "hn24": round(float(h["hn24"][sl][:, hi].max()), 0), "wind": round(float(h["wind"][sl].max()), 0),
                 "tmax": round(float(h["temp"][sl, :].max(axis=0)[min(2, len(terrain.BANDS) - 1)]), 0),
                 "highlights": official["highlights"] if official else "",
                 "problems": [{"type": p_["type"], "aspects": p_["aspects"], "lower": p_["lower"], "upper": p_["upper"]}
@@ -174,7 +182,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
                 out.append({"i": 0, "w": None, "p": 12})
                 continue
             e = (fld * hist_[None, :, :]).sum(axis=(1, 2))                   # per hour
-            idx = 100.0 * (1.0 - np.exp(-e.max() / scale))
+            idx = min(100.0, 100.0 * np.log1p(e.max()) / np.log1p(scale))
             out.append({"i": int(round(idx)), "w": physics.window(e, HOURS), "p": int(e.argmax())})
         return out
 
@@ -182,15 +190,15 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
     for p in ter["pistes"]:
         if p["region"] not in levels_by_region:
             continue
-        pistes.append({"n": p["name"], "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
+        pistes.append({"n": f"Piste {p['name']}" if p["name"].strip().isdigit() else p["name"], "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
                        "top": p["top_m"], "bot": p["bottom_m"], "len": p["length_m"], "ha": p["steep_above_ha"],
-                       "f": p["faces"], "route": p.get("route", False), "d": score(p, 12.0)})
+                       "f": p["faces"], "route": p.get("route", False), "d": score(p, 400.0)})
     peaks = []
     for p in ter["peaks"]:
         if p["region"] not in levels_by_region or not (p["known"] or p["ele_m"] >= 2500):
             continue
         peaks.append({"n": p["name"], "r": p["region"], "lat": p["lat"], "lon": p["lon"], "ele": p["ele_m"],
-                      "ha": p["steep_ha"], "d": score(p, 45.0)})
+                      "ha": p["steep_ha"], "d": score(p, 800.0)})
 
     geo = {"type": "FeatureCollection", "features": [
         {"type": "Feature", "properties": {"id": f["properties"]["id"]},

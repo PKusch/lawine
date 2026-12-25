@@ -11,7 +11,19 @@ from . import sources, terrain
 NAMES = ["hn1", "hn1_prev", "hn3", "hn7", "rain1", "rain3", "tmax", "tmean", "tmin", "dt1", "dt3", "tmax3",
          "wind", "wind3", "gust", "drift3", "rad", "thaw3", "pack", "pack_change3", "days_since_snow",
          "season_snow", "day_of_winter", "ref_m", "lat", "lon"]
-LAGS = ["prev_level", "prev_max3"]
+LAGS = ["prev_level", "prev_max3", "prev_tendency", "prev_old_snow", "prev_wet", "prev_fresh"]
+TENDENCY = {"decreasing": -1.0, "steady": 0.0, "increasing": 1.0}
+
+
+def bulletin_lags(rec: dict | None) -> list[float]:
+    """What yesterday's bulletin said beyond its level: its tendency and its problems."""
+    if not rec:
+        return [np.nan, np.nan, np.nan, np.nan]
+    kinds = {p["type"] for p in rec["problems"]}
+    return [TENDENCY.get(rec.get("tendency"), np.nan),
+            float(bool(kinds & {"persistent_weak_layers"})),
+            float(bool(kinds & {"wet_snow", "gliding_snow"})),
+            float(bool(kinds & {"new_snow", "wind_slab"}))]
 
 
 def _roll(a: np.ndarray, n: int, fn=np.sum) -> np.ndarray:
@@ -74,7 +86,8 @@ def training_table(stats: dict[str, dict], today: dt.date):
             continue
         weather = json.loads(path.read_text())
         days = sources.winter_days(year, today)
-        levels = {d: {r: rec["level"] for r, rec in sources.day_bulletins(d, today).items()} for d in days}
+        recs = {d: sources.day_bulletins(d, today) for d in days}
+        levels = {d: {r: rec["level"] for r, rec in v.items()} for d, v in recs.items()}
         for rid, daily in weather.items():
             if rid not in stats:
                 continue
@@ -86,6 +99,7 @@ def training_table(stats: dict[str, dict], today: dt.date):
                     continue
                 last3 = lv[max(0, i - 3):i]
                 lag = [lv[i - 1], np.nanmax(last3) if (~np.isnan(last3)).any() else np.nan]
+                lag += bulletin_lags(recs.get(fdays[i - 1], {}).get(rid))
                 X.append(np.concatenate([F[i], lag]))
                 y.append(int(lv[i]))
                 meta.append((year, rid, d))

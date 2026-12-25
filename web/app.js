@@ -218,6 +218,7 @@ async function start() {
     layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); });
     layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${r.days[state.day].level}` : ''; }, { sticky: true });
   } }).addTo(map);
+  map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
   markerLayer = L.layerGroup().addTo(map);
   $('#legend').innerHTML = [1, 2, 3, 4, 5].map((l) => `<div><span class="sw" style="background:${COLORS[l]}"></span>${l} ${esc(D.level_names[l])}</div>`).join('')
     + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div>';

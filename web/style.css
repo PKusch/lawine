@@ -59,7 +59,7 @@ aside { background: var(--card); border-left: 1px solid var(--line); display: fl
 .l1 { background: var(--l1); } .l2 { background: var(--l2); } .l3 { background: var(--l3); }
 .l4 { background: var(--l4); } .l5 { background: var(--l5); }
 .tag { font-size: 11px; color: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
-#detail { border-bottom: 1px solid var(--line); padding: 12px 14px; background: #fafbfc; max-height: 58%; overflow: auto; }
+#detail { border-bottom: 1px solid var(--line); padding: 12px 14px; background: #fafbfc; max-height: 72%; overflow: auto; flex-shrink: 0; }
 #detail h2 { margin: 0 0 2px; font-size: 17px; }
 #detail .close { float: right; border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--soft); line-height: 1; }
 #detail p { margin: 6px 0; font-size: 13.5px; }

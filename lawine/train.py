@@ -52,24 +52,29 @@ def chain_test(model, X, y, meta, max_lead=4) -> dict:
     by = {}
     for i, (_y, rid, d) in enumerate(meta):
         by.setdefault(rid, {})[d] = i
-    out = {k: {"model": [], "stay": [], "truth": []} for k in range(1, max_lead + 1)}
+    starts, rows = [], []
     for rid, days in by.items():
         for d0, i0 in days.items():
-            rows = [days.get(d0 + dt.timedelta(days=k)) for k in range(1, max_lead + 1)]
-            if None in rows:
-                continue
-            prev, hist = float(y[i0]), [float(y[i0])]
-            for k, i in enumerate(rows, start=1):
-                x = X[i].copy()
-                x[n_w], x[n_w + 1] = prev, max(hist[-3:])
-                lvl, p = decide(model, x[None, :])
-                prev = float((p[0] * np.arange(1, 6)).sum())
-                hist.append(prev)
-                out[k]["model"].append(int(lvl[0]))
-                out[k]["stay"].append(int(y[i0]))
-                out[k]["truth"].append(int(y[i]))
-    return {str(k): {"model": scores(v["model"], v["truth"]), "stays_the_same": scores(v["stay"], v["truth"])}
-            for k, v in out.items()}
+            r = [days.get(d0 + dt.timedelta(days=k)) for k in range(1, max_lead + 1)]
+            if None not in r:
+                starts.append(i0)
+                rows.append(r)
+    starts, rows = np.array(starts), np.array(rows)
+    prev = y[starts].astype(float)
+    hist = [prev]
+    out = {}
+    for k in range(1, max_lead + 1):                      # all start days at once, one lead at a time
+        x = X[rows[:, k - 1]].copy()
+        x[:, n_w], x[:, n_w + 1] = prev, np.max(hist[-3:], axis=0)
+        if k > 1:
+            x[:, n_w + 2] = np.nan                         # no bulletin tendency exists that far ahead
+            x[:, n_w + 3:] = X[rows[:, 0]][:, n_w + 3:]    # problems as last known
+        lvl, p = decide(model, x)
+        prev = (p * np.arange(1, 6)).sum(axis=1)
+        hist.append(prev)
+        truth = y[rows[:, k - 1]]
+        out[str(k)] = {"model": scores(lvl, truth), "stays_the_same": scores(y[starts], truth)}
+    return out
 
 
 def main(today: dt.date | None = None) -> dict:
@@ -84,7 +89,8 @@ def main(today: dt.date | None = None) -> dict:
 
     model = fit(X[tr], y[tr])
     weather_only = fit(X[tr][:, :n_w], y[tr])
-    pred, _ = decide(model, X[te])
+    pred, proba = decide(model, X[te])
+    plain = proba.argmax(axis=1) + 1
     pred_w, _ = decide(weather_only, X[te][:, :n_w])
     prev = X[te][:, n_w]
     has_prev = ~np.isnan(prev)
@@ -95,6 +101,7 @@ def main(today: dt.date | None = None) -> dict:
         "tested_on": f"winter {test_year}/{test_year + 1 - 2000}",
         "train_rows": int(tr.sum()), "test_rows": int(te.sum()),
         "next_day": {"model": scores(pred, y[te]),
+                     "model_without_caution": scores(plain, y[te]),
                      "weather_only_model": scores(pred_w, y[te]),
                      "stays_the_same": scores(prev[has_prev], y[te][has_prev]),
                      "always_most_common": scores(np.full(te.sum(), common), y[te])},
