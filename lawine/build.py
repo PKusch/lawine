@@ -91,6 +91,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
 
     snow_hist, tables = features.snow_table(this), features.station_tables(this)
     near = features.nearest_stations(stats, sources.stations())
+    high = features.high_stations(stats, sources.stations())
     dates = [today + dt.timedelta(days=k) for k in range(DAYS)]
     bulletins = {d: sources.day_bulletins(d, today) for d in
                  [today - dt.timedelta(days=k) for k in (3, 2, 1)] + dates[:2]}
@@ -113,7 +114,8 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
         keep = [i for i, t in enumerate(past["time"]) if t < live["time"][0]] if live["time"] else []
         snow = {"time": [past["time"][i] for i in keep] + live["time"], "sd": [past["sd"][i] for i in keep] + live["sd"]}
         fdays, F = features.weather_features(daily, st["ref_m"], st["lat"], st["lon"], snow)
-        measured = features.station_lags(near[rid], tables, today - dt.timedelta(days=1))   # latest readings
+        yesterday = today - dt.timedelta(days=1)                                      # latest readings
+        measured = features.station_lags(near[rid], tables, yesterday) + features.weather_lags(high[rid], tables, yesterday)
         row = {d: i for i, d in enumerate(fdays)}
         h = physics.hourly_hazard(fc[rid]["hourly"], st["ref_m"], st["max_m"])
         hour_day = [t.date() for t in h["times"]]

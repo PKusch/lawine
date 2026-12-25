@@ -133,12 +133,36 @@
    "too_high": 0.064,
    "n": 17554
   },
-  "station measurements": {
+  "station snow depth": {
    "exact": 0.864,
    "within_one": 1.0,
    "too_low": 0.07,
    "too_high": 0.065,
    "n": 17554
+  }
+ },
+ "tried_and_left_out": {
+  "station wind and temperature": {
+   "with": {
+    "exact": 0.862,
+    "within_one": 1.0,
+    "too_low": 0.073,
+    "too_high": 0.065,
+    "n": 17554
+   },
+   "without": {
+    "exact": 0.863,
+    "within_one": 1.0,
+    "too_low": 0.072,
+    "too_high": 0.065,
+    "n": 17554
+   },
+   "by_lead_day_with": {
+    "1": 0.863,
+    "2": 0.769,
+    "3": 0.724,
+    "4": 0.696
+   }
   }
  },
  "share_of_days_model_calls_a_change": 0.057,

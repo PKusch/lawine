@@ -14,10 +14,13 @@ NAMES = ["hn1", "hn1_prev", "hn3", "hn7", "rain1", "rain3", "tmax", "tmean", "tm
          "sd", "sd_change1", "sd_change3"] + snowsim.NAMES
 GROUPS = {"modelled snow depth": ["sd", "sd_change1", "sd_change3"],
           "snow-layer simulation": snowsim.NAMES,
-          "station measurements": ["st_depth", "st_change1", "st_change3", "st_temp", "st_alt"],
+          "station snow depth": ["st_depth", "st_change1", "st_change3", "st_temp", "st_alt"],
+          "station wind and temperature": ["hi_wind", "hi_gust", "hi_gust3", "hi_tmax", "hi_tmin", "hi_warming",
+                                           "hi_alt"],
           "yesterday's bulletin": ["prev_level", "prev_max3", "prev_tendency", "prev_old_snow", "prev_wet", "prev_fresh"]}
 LAGS = ["prev_level", "prev_max3", "prev_tendency", "prev_old_snow", "prev_wet", "prev_fresh",
-        "st_depth", "st_change1", "st_change3", "st_temp", "st_alt"]
+        "st_depth", "st_change1", "st_change3", "st_temp", "st_alt",
+        "hi_wind", "hi_gust", "hi_gust3", "hi_tmax", "hi_tmin", "hi_warming", "hi_alt"]
 TENDENCY = {"decreasing": -1.0, "steady": 0.0, "increasing": 1.0}
 
 
@@ -100,6 +103,38 @@ def nearest_stations(stats: dict[str, dict], stations: list[dict], k=3, within_k
     return out
 
 
+def high_stations(stats: dict[str, dict], stations: list[dict], k=3, within_km=50.0, min_alt=1400.0):
+    """Up to three stations at 1400 m or higher near each region: where wind and cold are felt."""
+    return nearest_stations(stats, [s for s in stations if s["alt"] >= min_alt], k, within_km)
+
+
+def weather_lags(near: list[dict], tables: dict[str, dict], day: dt.date) -> list[float]:
+    """Measured wind and temperature at the high stations, as known on `day`:
+    mean wind, strongest gust that day and over three days (km/h), warmest, coldest,
+    warming against the day before, and the stations' mean height."""
+    wind, gust, gust3, tmax, tmin, warm, alt = [], [], [], [], [], [], []
+    d0, d1, d2 = (str(day - dt.timedelta(days=k)) for k in (0, 1, 2))
+    for s in near:
+        t = tables.get(s["id"])
+        if not t:
+            continue
+        used = False
+        for key, out in (("wind", wind), ("gust", gust), ("tmax", tmax), ("tmin", tmin)):
+            if t[key].get(d0) is not None:
+                out.append(t[key][d0])
+                used = True
+        g = [t["gust"].get(d) for d in (d0, d1, d2) if t["gust"].get(d) is not None]
+        if g:
+            gust3.append(max(g))
+        if t["t"].get(d0) is not None and t["t"].get(d1) is not None:
+            warm.append(t["t"][d0] - t["t"][d1])
+        if used:
+            alt.append(s["alt"])
+    mean = lambda a: float(np.mean(a)) if a else np.nan
+    return [mean(wind), max(gust) if gust else np.nan, max(gust3) if gust3 else np.nan, mean(tmax), mean(tmin),
+            mean(warm), mean(alt)]
+
+
 def station_lags(near: list[dict], tables: dict[str, dict], day: dt.date) -> list[float]:
     """Measured snow depth, its 1- and 3-day change, temperature and station height, as known on `day`."""
     depth, c1, c3, temp, alt = [], [], [], [], []
@@ -123,10 +158,10 @@ def station_lags(near: list[dict], tables: dict[str, dict], day: dt.date) -> lis
 
 
 def station_tables(year: int) -> dict[str, dict]:
-    path = sources.CACHE / "stations" / f"hist-{year}.json"
+    path = sources.CACHE / "stations" / f"hist2-{year}.json"
     if not path.exists():
         return {}
-    return {sid: {"sd": dict(zip(v["time"], v["sd"])), "t": dict(zip(v["time"], v["t"]))}
+    return {sid: {k: dict(zip(v["time"], v[k])) for k in ("sd", "t", "tmax", "tmin", "wind", "gust")}
             for sid, v in json.loads(path.read_text()).items()}
 
 
@@ -146,6 +181,7 @@ def training_table(stats: dict[str, dict], today: dt.date):
         days = sources.winter_days(year, today)
         snow, tables = snow_table(year), station_tables(year)
         near = nearest_stations(stats, sources.stations())
+        high = high_stations(stats, sources.stations())
         recs = {d: sources.day_bulletins(d, today) for d in days}
         levels = {d: {r: rec["level"] for r, rec in v.items()} for d, v in recs.items()}
         for rid, daily in weather.items():
@@ -161,6 +197,7 @@ def training_table(stats: dict[str, dict], today: dt.date):
                 lag = [lv[i - 1], np.nanmax(last3) if (~np.isnan(last3)).any() else np.nan]
                 lag += bulletin_lags(recs.get(fdays[i - 1], {}).get(rid))
                 lag += station_lags(near[rid], tables, fdays[i - 1])
+                lag += weather_lags(high[rid], tables, fdays[i - 1])
                 X.append(np.concatenate([F[i], lag]))
                 y.append(int(lv[i]))
                 meta.append((year, rid, d))
@@ -188,13 +225,14 @@ def fetch_history(stats: dict[str, dict], today: dt.date) -> None:
     """Daily weather, modelled snow depth and station measurements, every winter since 2022/23."""
     ids = sorted(stats)
     pts = {r: (stats[r]["lat"], stats[r]["lon"], stats[r]["ref_m"]) for r in ids}
-    sids = sorted({s["id"] for near in nearest_stations(stats, sources.stations()).values() for s in near})
+    sids = sorted({s["id"] for pick in (nearest_stations, high_stations)
+                   for near in pick(stats, sources.stations()).values() for s in near})
     this = today.year if today.month >= 11 else today.year - 1
     for year in range(sources.FIRST_WINTER, this + 1):
         end = min(dt.date(year + 1, 5, 5), today - dt.timedelta(days=1))
         start = dt.date(year, 10, 15)
         if year == this:                                           # refresh the running winter
-            for name in (f"weather/hist-{year}.json", f"weather/snow-{year}.json", f"stations/hist-{year}.json"):
+            for name in (f"weather/hist-{year}.json", f"weather/snow-{year}.json", f"stations/hist2-{year}.json"):
                 _drop_if_stale(sources.CACHE / name, end)
         sources.weather_history(str(year), pts, start, end)
         sources.snow_history(str(year), pts, start, end)

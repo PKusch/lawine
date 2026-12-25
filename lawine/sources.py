@@ -267,7 +267,7 @@ def noon_depth(hourly: dict) -> dict:
 # ------------------------------------------------------- measuring stations
 
 GEOSPHERE = "https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d"
-STATION_PARAMS = "sh,sh_manu,tl_mittel"
+STATION_PARAMS = "sh,sh_manu,tl_mittel,tlmax,tlmin,vv_mittel,ffx"
 
 
 def stations() -> list[dict]:
@@ -280,7 +280,7 @@ def stations() -> list[dict]:
 
 def station_history(key: str, ids: list[str], start: dt.date, end: dt.date) -> dict[str, dict]:
     """Measured snow depth (cm) and mean temperature per station and day. Cached per key."""
-    path = CACHE / "stations" / f"hist-{key}.json"
+    path = CACHE / "stations" / f"hist2-{key}.json"
     have = json.loads(path.read_text()) if path.exists() else {}
     todo = [i for i in ids if i not in have]
     for i in range(0, len(todo), 20):
@@ -292,8 +292,9 @@ def station_history(key: str, ids: list[str], start: dt.date, end: dt.date) -> d
         got = {str(f["properties"]["station"]): f["properties"]["parameters"] for f in doc["features"]}
         for sid in chunk:
             par = got.get(sid)
-            have[sid] = station_series(days, par) if par else {"time": days, "sd": [None] * len(days),
-                                                               "t": [None] * len(days)}
+            none = [None] * len(days)
+            have[sid] = station_series(days, par) if par else {"time": days, "sd": none, "t": none, "tmax": none,
+                                                               "tmin": none, "wind": none, "gust": none}
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(have))
         time.sleep(1)
@@ -307,7 +308,10 @@ def station_series(days: list[str], par: dict) -> dict:
     for a, m in zip(auto, manual):
         v = a if a is not None else m
         sd.append(None if v is None else max(0.0, float(v)))
-    return {"time": days, "sd": sd, "t": par["tl_mittel"]["data"]}
+    get = lambda k: (par.get(k) or {}).get("data") or [None] * len(days)
+    kmh = lambda a: [None if v is None else round(v * 3.6, 1) for v in a]          # m/s to km/h
+    return {"time": days, "sd": sd, "t": get("tl_mittel"), "tmax": get("tlmax"), "tmin": get("tlmin"),
+            "wind": kmh(get("vv_mittel")), "gust": kmh(get("ffx"))}
 
 
 # ------------------------------------------------------------ OpenStreetMap

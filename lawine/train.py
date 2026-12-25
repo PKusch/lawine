@@ -20,6 +20,8 @@ METRICS = sources.ROOT / "data" / "metrics.json"
 RAISE = 0.60        # say "one level higher" only when the chance of a rise reaches this
 LOWER = 0.65        # be a little slower to say "one level lower"
 LEFT_OUT = ["lat", "lon", "day_of_winter", "season_snow"]   # these let the model memorise places and dates
+# Measured wind and temperature at high stations: tested, made no difference, so the model does not read them.
+TRIED = ["hi_wind", "hi_gust", "hi_gust3", "hi_tmax", "hi_tmin", "hi_warming", "hi_alt"]
 SETTINGS = dict(max_iter=200, learning_rate=0.05, max_leaf_nodes=12, min_samples_leaf=200, l2_regularization=5.0)
 
 
@@ -31,9 +33,10 @@ class ChangeModel:
     Rows with no known level fall back to a plain level model on weather alone.
     """
 
-    def __init__(self, names: list[str]):
+    def __init__(self, names: list[str], left_out: list[str] | None = None):
         self.names = names
-        self.keep = [i for i, n in enumerate(names) if n not in LEFT_OUT]
+        left_out = LEFT_OUT + TRIED if left_out is None else left_out
+        self.keep = [i for i, n in enumerate(names) if n not in left_out]
         self.prev = names.index("prev_level")
         self.weather = [i for i in self.keep if names[i] in features.NAMES]
 
@@ -74,8 +77,8 @@ class ChangeModel:
         return level, probs
 
 
-def fit(X, y, names=None):
-    return ChangeModel(names or features.NAMES + features.LAGS).fit(X, y)
+def fit(X, y, names=None, left_out=None):
+    return ChangeModel(names or features.NAMES + features.LAGS, left_out).fit(X, y)
 
 
 def decide(model, X) -> tuple[np.ndarray, np.ndarray]:
@@ -158,11 +161,17 @@ def main(today: dt.date | None = None) -> dict:
     allnames = features.NAMES + features.LAGS
     metrics["without"] = {}
     for group, cols in features.GROUPS.items():              # how much each kind of input adds
-        if "prev_level" in cols:
+        if "prev_level" in cols or set(cols) <= set(TRIED):
             continue                                           # covered by the weather-only row
         keep = [i for i, nm in enumerate(allnames) if nm not in cols]
         pr, _ = decide(fit(X[tr][:, keep], y[tr], [allnames[i] for i in keep]), X[te][:, keep])
         metrics["without"][group] = scores(pr, y[te])
+    extra = fit(X[tr], y[tr], left_out=LEFT_OUT)             # the same model, also given the tried inputs
+    pe, _ = decide(extra, X[te])
+    metrics["tried_and_left_out"] = {"station wind and temperature": {
+        "with": scores(pe, y[te]), "without": metrics["next_day"]["model"],
+        "by_lead_day_with": {k: v["model"]["exact"] for k, v in
+                             chain_test(extra, X[te], y[te], [m for m, k in zip(meta, te) if k]).items()}}}
     final = fit(X, y)                                          # the model in use learns from every winter
     MODEL.write_bytes(pickle.dumps({"model": final, "names": features.NAMES + features.LAGS}))
     metrics["share_of_days_model_calls_a_change"] = round(float((pred != np.round(X[te][:, n_w]))[has_prev].mean()), 3)

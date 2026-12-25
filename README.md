@@ -71,6 +71,16 @@ stations, snow depth from the weather model, and a day-by-day simulation of the 
 Leaving any one of them out changes the next-day score by a fraction of a point. What did
 help was changing the question from "which level?" to "does the level change?".
 
+A fourth input was tried after the Swiss check below: wind, gusts and temperature measured
+at GeoSphere Austria stations at 1,400 m or higher (up to three per region, 11 regions have
+none nearby). With them the next-day score is 86.2%, without them 86.3%, and four days out
+69.6% against 70.3%. The model does not read them. The numbers are under
+`tried_and_left_out` in `data/metrics.json`.
+
+The avalanche warning services run their own mountain stations, mostly in Tyrol, and publish
+snapshots of them. That archive reaches back one year only, so it cannot be used to train
+across winters yet.
+
 ### The snow-layer simulation
 
 `lawine/snowsim.py` replays each winter's weather day by day. Every snowfall becomes a layer.
@@ -103,7 +113,10 @@ simulation is not what holds Lawine back.
 What the Swiss data does show: with weather **measured at the mountain stations**, the model
 beats "same as yesterday" by more than three points for the next day. In Austria, where
 Lawine uses forecast weather for a grid square, the two are level. Better weather at the
-height where avalanches start looks like the bigger gain. (One caveat: the "weather only"
+height where avalanches start looked like the bigger gain. Tried in Austria with GeoSphere
+stations, it made no difference (see "What did not help"). The Swiss stations stand at the
+height where avalanches start and there is one in most regions; most Austrian stations with
+a long record stand lower. (One caveat: the "weather only"
 column includes new-snow amounts that SLF works out from the station readings with SNOWPACK.)
 
 Data: Pérez-Guillén et al., 2022, doi:10.16904/envidat.330, WSL Data Policy. Source: WSL

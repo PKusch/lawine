@@ -283,9 +283,11 @@ def test_nearest_stations_ignores_far_ones():
 
 
 def test_station_series_prefers_the_gauge_and_reads_minus_one_as_no_snow():
-    par = {"sh": {"data": [12.0, None, None]}, "sh_manu": {"data": [8.0, -1.0, None]}, "tl_mittel": {"data": [1.0, 2.0, 3.0]}}
+    par = {"sh": {"data": [12.0, None, None]}, "sh_manu": {"data": [8.0, -1.0, None]}, "tl_mittel": {"data": [1.0, 2.0, 3.0]},
+           "ffx": {"data": [10.0, None, 20.0]}}
     out = sources.station_series(["a", "b", "c"], par)
     assert out["sd"] == [12.0, 0.0, None] and out["t"] == [1.0, 2.0, 3.0]
+    assert out["gust"] == [36.0, None, 72.0] and out["wind"] == [None, None, None]     # m/s to km/h; missing field
 
 
 def test_noon_depth_keeps_one_value_per_day_in_cm():
@@ -369,3 +371,23 @@ def test_cloudy_nights_grow_no_frost_layer():
     hn[0], hn[12] = 150, 35
     _, layers = _sim(_winter(n, hn=hn, tmean=np.full(n, -3.0), tmin=np.full(n, -9.0), rad=np.full(n, 2.0)))
     assert not any(l.kind == "hoar" for l in layers)
+
+
+def test_high_stations_keep_only_those_at_1400_m_or_more():
+    stats = {"R": {"lat": 47.0, "lon": 11.0}}
+    st = [{"id": "valley", "lat": 47.0, "lon": 11.0, "alt": 950}, {"id": "ridge", "lat": 47.1, "lon": 11.1, "alt": 2300}]
+    assert [s["id"] for s in features.high_stations(stats, st)["R"]] == ["ridge"]
+
+
+def test_measured_wind_and_temperature_take_the_strongest_gust_and_skip_gaps():
+    day = dt.date(2026, 1, 10)
+    near = [{"id": "a", "alt": 2000.0}, {"id": "b", "alt": 3000.0}, {"id": "c", "alt": 1500.0}]
+    empty = {k: {} for k in ("sd", "t", "tmax", "tmin", "wind", "gust")}
+    tables = {"a": dict(empty, wind={"2026-01-10": 20.0}, gust={"2026-01-10": 60.0, "2026-01-08": 110.0},
+                        tmax={"2026-01-10": -2.0}, tmin={"2026-01-10": -10.0},
+                        t={"2026-01-10": -5.0, "2026-01-09": -9.0}),
+              "b": dict(empty, wind={"2026-01-10": 40.0}, gust={"2026-01-10": 90.0}, tmax={"2026-01-10": -8.0}),
+              "c": empty}
+    wind, gust, gust3, tmax, tmin, warming, alt = features.weather_lags(near, tables, day)
+    assert (wind, gust, gust3, tmax, tmin, warming, alt) == (30.0, 90.0, 110.0, -5.0, -10.0, 4.0, 2500.0)
+    assert all(np.isnan(v) for v in features.weather_lags(near, {}, day))
