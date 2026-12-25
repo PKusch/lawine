@@ -2,6 +2,10 @@
 
 <p align="center">Avalanche outlook for Austria: which regions, mountains and pistes, and at what time of day.</p>
 
+<p align="center"><img src="docs/lawine.jpg" alt="Map of Austria's avalanche warning regions coloured by danger level on 25 December 2026, beside a ranked list of pistes" width="100%"></p>
+
+<p align="center"><em>25 December 2026, after heavy snowfall: level 4 across the main Alpine ridge, and the pistes with the most loaded steep ground above them.</em></p>
+
 **Read the official bulletin before you go: [lawinen.at](https://www.lawinen.at).**
 **Lawine adds to it. It does not replace it.**
 
