@@ -12,9 +12,20 @@
 - Says at what time of day each region is most critical.
 - Ranks pistes and summits by how much loaded steep ground sits above them that day.
 
-Open pistes are checked and secured by the lift company. The piste ranking shows the runs most
-likely to be closed, and where leaving the piste is most dangerous. It is a ranking, not the
-chance of an avalanche.
+## Does the danger apply on marked pistes?
+
+- **Open, marked piste: no.** The danger levels describe ground outside marked and open
+  pistes. The lift company checks the slopes above each piste, sets off unstable snow on
+  purpose, and closes the run if it cannot make it safe.
+- **Closed piste: yes.** A closed run has not been made safe. Treat it like off-piste.
+- **Ski route:** marked but not groomed. It is protected from avalanches or closed, but only
+  on the marked line.
+- **Off-piste, even a few metres from the edge, and every summit: yes, in full.**
+
+So the exposure number for a piste does not mean "you may be buried here". It means a lot of
+loaded steep ground sits above the run that day: expect closures and blasting, and do not
+leave it. It is a ranking, not the chance of an avalanche. No safety work is perfect: avalanches
+have reached open pistes, but it is rare.
 
 ## How it works
 

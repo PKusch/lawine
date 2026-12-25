@@ -153,9 +153,17 @@ function renderDetail() {
       ? `<p><b>Exposure ${own.i} of 100</b>, most exposed <b>${win(own.w)}</b>. ${it.ha} hectares of steep ground (30° or more) sit above ${it.ele ? 'or around the summit' : 'this run and face it'}.</p>`
       : '<p>No steep ground above this run on the height map.</p>';
   }
+  let scope = '';
+  if (!isRegion && !it.ele) {
+    scope = it.route
+      ? '<div class="scope"><b>On this ski route:</b> it is marked but not groomed. The lift company protects it from avalanches or closes it. Only ski it when it is open, and stay on the marked line: a few metres to the side you are in open terrain, where the danger level applies in full.</div>'
+      : '<div class="scope"><b>On this piste:</b> while it is open you are not in the danger shown here. The lift company has checked the slopes above it and made them safe. If it is closed, or you leave the marked edge, the danger level applies in full.</div>';
+  } else if (it.ele) {
+    scope = '<div class="scope"><b>On this mountain:</b> this is open terrain. The danger level applies in full.</div>';
+  }
   box.hidden = false;
   box.innerHTML = `<button class="close" aria-label="Close">×</button><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div>
-    <div class="week">${week}</div>${text}
+    <div class="week">${week}</div>${scope}${text}
     <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. ${esc(d.why[0].toUpperCase() + d.why.slice(1))}.</p>
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
@@ -182,6 +190,14 @@ function renderAbout() {
       <li><b>Time of day:</b> worked out hour by hour from the forecast: fresh snow, wind moving snow onto sheltered slopes, rain, thaw and sun on each slope direction.</li>
       <li><b>Pistes and mountains:</b> a height map gives the steep ground (30° or more) above each run and around each summit. The exposure number (0 to 100) is high when a lot of that ground faces the directions and heights that are loaded that day.</li>
     </ul>
+    <h2>Does the danger apply on marked pistes?</h2>
+    <ul>
+      <li><b>Open, marked piste:</b> no. The danger levels describe ground outside marked and open pistes. The lift company checks the slopes above every piste each morning, sets off unstable snow on purpose, and closes the run if it cannot make it safe.</li>
+      <li><b>Closed piste:</b> yes. A closed run has not been made safe. Treat it like off-piste.</li>
+      <li><b>Ski route:</b> marked but not groomed. It is protected from avalanches or closed, but only on the marked line.</li>
+      <li><b>Off-piste, even a few metres from the edge, and every summit:</b> yes, in full.</li>
+    </ul>
+    <p>So the exposure number for a piste does not mean "you may be buried here". It means: a lot of loaded steep ground sits above this run today, so expect closures and blasting, and do not leave it. No safety work is perfect: avalanches have reached open pistes, but it is rare.</p>
     <h2>How often the model is right</h2>
     <p>Checked on ${esc(m.tested_on)}, a winter the model had not seen (${m.test_rows.toLocaleString('en')} region-days). "Right" means it matched the official level.</p>
     <table><tr><th>Next-day level</th><th>Same level</th><th>Within one</th><th>Too low</th></tr>
