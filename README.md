@@ -79,7 +79,8 @@ none nearby). With them the next-day score is 86.2%, without them 86.3%, and fou
 
 The avalanche warning services run their own mountain stations, mostly in Tyrol, and publish
 snapshots of them. That archive reaches back one year only, so it cannot be used to train
-across winters yet.
+across winters yet. A daily job now saves those snapshots into `data/stations/` (from
+1 January 2026 on), so a later winter can be used.
 
 ### The snow-layer simulation
 

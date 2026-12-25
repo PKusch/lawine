@@ -391,3 +391,48 @@ def test_measured_wind_and_temperature_take_the_strongest_gust_and_skip_gaps():
     wind, gust, gust3, tmax, tmin, warming, alt = features.weather_lags(near, tables, day)
     assert (wind, gust, gust3, tmax, tmin, warming, alt) == (30.0, 90.0, 110.0, -5.0, -10.0, 4.0, 2500.0)
     assert all(np.isnan(v) for v in features.weather_lags(near, {}, day))
+
+
+# ------------------------------------------------------------ station archive
+
+def _snapshot():
+    return {"features": [
+        {"id": "a1", "geometry": {"coordinates": [11.1, 47.2, 2419.0]},
+         "properties": {"name": "Ridge", "LWD-Region": "AT-07-09 Grieskogelgruppe", "operator": "LWD Tirol",
+                        "date": "2026-12-25T06:00:00+01:00", "LT": -4.4, "WG": 30.5, "WG_BOE": 61.0, "WR": 271.0, "HS": 120.0}},
+        {"id": "b2", "geometry": {"coordinates": [12.0, 47.5]}, "properties": {"name": "Silent", "operator": "X"}}]}
+
+
+def test_archive_rows_keep_stations_that_reported_and_skip_silent_ones():
+    from lawine import archive
+    out, places = archive.rows(_snapshot(), "2026-12-25T06:00")
+    assert len(out) == 1 and list(places) == ["a1"]
+    row = dict(zip(archive.HEADER, out[0]))
+    assert row["snapshot"] == "06:00" and row["WG_BOE"] == 61.0 and row["N24"] is None
+    assert places["a1"] == ["a1", "Ridge", "AT-07-09 Grieskogelgruppe", "LWD Tirol", 11.1, 47.2, 2419.0]
+
+
+def test_archive_saves_a_complete_day_and_waits_on_an_incomplete_one(tmp_path, monkeypatch):
+    from lawine import archive
+    import json as _json
+    monkeypatch.setattr(archive, "FOLDER", tmp_path)
+    day = dt.date(2026, 12, 25)
+    body = _json.dumps(_snapshot()).encode()
+    assert archive.save_day(day, fetch=lambda u: body)[0] == 4       # one station, four snapshots
+    back = archive.read_day(day)
+    assert [r["snapshot"] for r in back] == ["00:00", "06:00", "12:00", "18:00"] and back[0]["WG"] == "30.5"
+    first = archive.path(day).read_bytes()
+    archive.save_day(day, fetch=lambda u: body)
+    assert archive.path(day).read_bytes() == first                   # same data, same file
+    other = dt.date(2026, 12, 26)
+    assert archive.save_day(other, fetch=lambda u: None if "_18-00_" in u else body) is None
+    assert not archive.path(other).exists()
+
+
+def test_archive_station_list_grows_and_stays_sorted(tmp_path, monkeypatch):
+    from lawine import archive
+    monkeypatch.setattr(archive, "FOLDER", tmp_path)
+    archive.update_places({"b": ["b", "Beta", "AT-07-01", "LWD", 11.0, 47.0, 2000.0]})
+    archive.update_places({"a": ["a", "Alpha", "", "LWD", 12.0, 47.5, None]})
+    lines = (tmp_path / "stations.csv").read_text().splitlines()
+    assert lines == ["id,name,region,operator,lon,lat,alt", "a,Alpha,,LWD,12.0,47.5,", "b,Beta,AT-07-01,LWD,11.0,47.0,2000.0"]

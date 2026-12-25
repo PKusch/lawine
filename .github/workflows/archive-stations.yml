@@ -1,0 +1,38 @@
+name: Save station readings
+
+# The warning services keep only one year of station snapshots online.
+# This saves yesterday's four snapshots every morning so a full winter is kept.
+on:
+  schedule:
+    - cron: "40 4 * * *"   # 04:40 UTC, every day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-stations
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Save the last few days (days already saved are skipped)
+        run: python -m lawine.archive --days 7
+      - name: Commit new files
+        run: |
+          git config user.name "PKusch"
+          git config user.email "43514301+PKusch@users.noreply.github.com"
+          git add data/stations
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git commit -m "Save station readings up to $(date -u -d yesterday +%F)"
+            git push
+          fi
