@@ -159,6 +159,7 @@ function renderDetail() {
     <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. ${esc(d.why[0].toUpperCase() + d.why.slice(1))}.</p>
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
+    ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
     <div class="charts"><figure><figcaption>${isRegion ? 'Region' : 'Region'} through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}</figure>
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
     <p class="sub">Heights most affected: ${bands.join(', ') || 'no clear band'}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
@@ -176,18 +177,20 @@ function renderAbout() {
     <h2>What you are looking at</h2>
     <ul>
       <li><b>Today and tomorrow:</b> the danger level is the official one from the seven Austrian avalanche warning services. Lawine never changes it.</li>
-      <li><b>The days after:</b> no official bulletin exists yet, so the level comes from a model. It learned from ${m.final_model_rows.toLocaleString('en')} past official ratings and the weather on those days. Regions drawn with a dashed outline use the model.</li>
+      <li><b>The days after:</b> no official bulletin exists yet, so the level comes from a model. It starts from the last official level and only moves it up or down when the weather makes a change likely. It learned from ${m.final_model_rows.toLocaleString('en')} past official ratings. Regions drawn with a dashed outline use the model.</li>
+      <li><b>Snow layers:</b> a simple simulation replays the winter's weather day by day and looks for weak layers that later snowfalls have buried.</li>
       <li><b>Time of day:</b> worked out hour by hour from the forecast: fresh snow, wind moving snow onto sheltered slopes, rain, thaw and sun on each slope direction.</li>
       <li><b>Pistes and mountains:</b> a height map gives the steep ground (30° or more) above each run and around each summit. The exposure number (0 to 100) is high when a lot of that ground faces the directions and heights that are loaded that day.</li>
     </ul>
     <h2>How often the model is right</h2>
     <p>Checked on ${esc(m.tested_on)}, a winter the model had not seen (${m.test_rows.toLocaleString('en')} region-days). "Right" means it matched the official level.</p>
     <table><tr><th>Next-day level</th><th>Same level</th><th>Within one</th><th>Too low</th></tr>
-      ${row('Lawine model', nd.model)}${row('Weather only, not told yesterday\u2019s level', nd.weather_only_model)}
+      ${row('Lawine model', nd.model)}${row('Model on weather alone, no bulletin known', nd.weather_only_model)}
       ${row('Guess: same as yesterday', nd.stays_the_same)}${row('Guess: always the usual level', nd.always_most_common)}</table>
-    <p>On the ${pct(m.days_when_level_changed.share)} of days when the official level changed, the model got the new level right ${pct(m.days_when_level_changed.model.exact)} of the time. "Same as yesterday" is wrong on every one of those days.</p>
+    <p>The official level changed on ${pct(m.days_when_level_changed.share)} of days. The model is careful: it caught the new level on ${pct(m.days_when_level_changed.model.exact)} of those days and otherwise kept yesterday's level. So for the next day it is no better than "same as yesterday". Its gain is further ahead:</p>
     <table><tr><th>Looking ahead</th><th>Model</th><th>Same as today</th><th>Model too low</th></tr>${lead}</table>
     <p class="sub">The look-ahead test used the weather forecast issued close to each day, so real four-day forecasts will do somewhat worse than this table.</p>
+    <p class="sub">Measured snow depth from ${'GeoSphere Austria'} stations, the weather model's snow depth and the snow-layer simulation were each tested by leaving them out. None of them changed the score by more than a fraction of a point.</p>
     <h2>What it cannot do</h2>
     <ul>
       <li>It cannot see inside the snow. Weak layers buried weeks ago are only known from the official bulletin; the outlook carries them forward.</li>
@@ -196,7 +199,7 @@ function renderAbout() {
       <li>An exposure number is a ranking, not the chance of an avalanche.</li>
     </ul>
     <h2>Sources</h2>
-    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Weather: Open-Meteo, including GeoSphere Austria models. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
+    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
 }
 
 function select(it) {

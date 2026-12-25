@@ -183,7 +183,7 @@ def regions() -> list[dict]:
 DAILY = ("snowfall_sum,rain_sum,temperature_2m_max,temperature_2m_min,temperature_2m_mean,"
          "wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,shortwave_radiation_sum")
 HOURLY = ("temperature_2m,snowfall,rain,wind_speed_10m,wind_gusts_10m,wind_direction_10m,"
-          "shortwave_radiation,cloud_cover")
+          "shortwave_radiation,cloud_cover,snow_depth")
 
 
 def _open_meteo(host: str, points: list[tuple[float, float, float]], extra: dict) -> list[dict]:
@@ -220,7 +220,8 @@ def weather_forecast(points: dict[str, tuple[float, float, float]], max_age_h: f
     path = CACHE / "weather" / "forecast.json"
     if path.exists() and time.time() - path.stat().st_mtime < max_age_h * 3600:
         have = json.loads(path.read_text())
-        if set(points) <= set(have):
+        wanted = set(HOURLY.split(","))
+        if set(points) <= set(have) and all(wanted <= set(v["hourly"]) for v in have.values()):
             return have
     have, keys = {}, list(points)
     for i in range(0, len(keys), 24):
@@ -233,6 +234,80 @@ def weather_forecast(points: dict[str, tuple[float, float, float]], max_age_h: f
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(have))
     return have
+
+
+def snow_history(key: str, points: dict[str, tuple[float, float, float]],
+                 start: dt.date, end: dt.date) -> dict[str, dict]:
+    """Snow depth from the weather model (cm at midday) per point and day. Cached per key."""
+    path = CACHE / "weather" / f"snow-{key}.json"
+    have = json.loads(path.read_text()) if path.exists() else {}
+    todo = [k for k in points if k not in have]
+    for i in range(0, len(todo), 24):
+        chunk = todo[i:i + 24]
+        docs = _open_meteo("historical-forecast-api.open-meteo.com", [points[k] for k in chunk],
+                           {"hourly": "snow_depth", "start_date": str(start), "end_date": str(end)})
+        for k, d in zip(chunk, docs):
+            have[k] = noon_depth(d["hourly"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(have))
+        time.sleep(2)
+    return {k: have[k] for k in points}
+
+
+def noon_depth(hourly: dict) -> dict:
+    """Keep one snow-depth value per day (12:00), in cm."""
+    out = {"time": [], "sd": []}
+    for t, v in zip(hourly["time"], hourly["snow_depth"]):
+        if t.endswith("T12:00"):
+            out["time"].append(t[:10])
+            out["sd"].append(None if v is None else round(v * 100, 1))
+    return out
+
+
+# ------------------------------------------------------- measuring stations
+
+GEOSPHERE = "https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1d"
+STATION_PARAMS = "sh,sh_manu,tl_mittel"
+
+
+def stations() -> list[dict]:
+    """GeoSphere Austria stations at 900 m or higher that are still running."""
+    body = cached(CACHE / "stations" / "metadata.json", lambda: http(GEOSPHERE + "/metadata"))
+    return [{"id": str(s["id"]), "name": s["name"], "lat": s["lat"], "lon": s["lon"], "alt": s["altitude"]}
+            for s in json.loads(body)["stations"]
+            if s.get("is_active") and (s.get("altitude") or 0) >= 900 and s.get("lat") and s.get("lon")]
+
+
+def station_history(key: str, ids: list[str], start: dt.date, end: dt.date) -> dict[str, dict]:
+    """Measured snow depth (cm) and mean temperature per station and day. Cached per key."""
+    path = CACHE / "stations" / f"hist-{key}.json"
+    have = json.loads(path.read_text()) if path.exists() else {}
+    todo = [i for i in ids if i not in have]
+    for i in range(0, len(todo), 20):
+        chunk = todo[i:i + 20]
+        q = urllib.parse.urlencode({"parameters": STATION_PARAMS, "station_ids": ",".join(chunk),
+                                    "start": str(start), "end": str(end), "output_format": "geojson"})
+        doc = json.loads(http(f"{GEOSPHERE}?{q}", tries=5))
+        days = [t[:10] for t in doc["timestamps"]]
+        got = {str(f["properties"]["station"]): f["properties"]["parameters"] for f in doc["features"]}
+        for sid in chunk:
+            par = got.get(sid)
+            have[sid] = station_series(days, par) if par else {"time": days, "sd": [None] * len(days),
+                                                               "t": [None] * len(days)}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(have))
+        time.sleep(1)
+    return {i: have[i] for i in ids}
+
+
+def station_series(days: list[str], par: dict) -> dict:
+    """Snow depth from the automatic gauge, else the hand measurement. -1 means 'none or a trace'."""
+    auto, manual = par["sh"]["data"], par["sh_manu"]["data"]
+    sd = []
+    for a, m in zip(auto, manual):
+        v = a if a is not None else m
+        sd.append(None if v is None else max(0.0, float(v)))
+    return {"time": days, "sd": sd, "t": par["tl_mittel"]["data"]}
 
 
 # ------------------------------------------------------------ OpenStreetMap

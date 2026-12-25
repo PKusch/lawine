@@ -4,7 +4,7 @@ import datetime as dt
 import numpy as np
 import pytest
 
-from lawine import build, features, physics, sources, terrain, train
+from lawine import build, features, physics, snowsim, sources, terrain, train
 
 
 # ------------------------------------------------------------------ bulletins
@@ -178,15 +178,17 @@ def _daily(n=60):
 
 def test_features_have_one_clean_row_per_day():
     days, F = features.weather_features(_daily(), 2200, 47.1, 11.3)
-    assert F.shape == (60, len(features.NAMES)) and not np.isnan(F).any()
+    i = features.NAMES.index("sd")
+    assert F.shape == (60, len(features.NAMES)) and not np.isnan(np.delete(F, [i, i + 1, i + 2], axis=1)).any()
+    assert np.isnan(F[:, i:i + 3]).all()                   # no snow-depth series given
     names = features.NAMES
     assert F[2, names.index("hn1")] == 20 and F[4, names.index("hn3")] == 20 and F[5, names.index("hn3")] == 0
     assert F[2, names.index("days_since_snow")] == 0 and F[6, names.index("days_since_snow")] == 4
     assert F[17, names.index("day_of_winter")] == 0        # 1 November
 
 
-class _Fake:
-    classes_ = np.array([1, 2, 3])
+class _FakeChange:
+    classes_ = np.array([-1, 0, 1])
 
     def __init__(self, p):
         self.p = np.array(p)
@@ -195,12 +197,37 @@ class _Fake:
         return np.tile(self.p, (len(X), 1))
 
 
-def test_model_leans_to_the_higher_level_when_unsure():
-    level, p = train.decide(_Fake([0.1, 0.48, 0.42]), np.zeros((1, 3)))
-    assert level[0] == 3                                   # 42% chance of level 3 is enough to say 3
-    level, _ = train.decide(_Fake([0.1, 0.7, 0.2]), np.zeros((1, 3)))
-    assert level[0] == 2
-    assert p.shape == (1, 5) and p[0, 3] == 0
+def _change_model(p):
+    m = train.ChangeModel(features.NAMES + features.LAGS)
+    m.change = _FakeChange(p)
+    m.level = type("L", (), {"classes_": np.array([1, 2, 3]),
+                             "predict_proba": lambda self, X: np.tile([0.1, 0.2, 0.7], (len(X), 1))})()
+    return m
+
+
+def _row(prev):
+    x = np.zeros((1, len(features.NAMES) + len(features.LAGS)))
+    x[0, len(features.NAMES)] = prev
+    return x
+
+
+def test_model_only_changes_the_level_when_it_is_sure():
+    assert _change_model([0.1, 0.35, 0.55]).predict(_row(3))[0][0] == 3      # 55% chance of a rise: stays
+    assert _change_model([0.1, 0.25, 0.65]).predict(_row(3))[0][0] == 4
+    assert _change_model([0.62, 0.3, 0.08]).predict(_row(3))[0][0] == 3      # slower to go down
+    assert _change_model([0.7, 0.25, 0.05]).predict(_row(3))[0][0] == 2
+
+
+def test_model_never_leaves_the_scale_and_spreads_chances_over_levels():
+    level, p = _change_model([0.0, 0.2, 0.8]).predict(_row(5))
+    assert level[0] == 5 and p[0].sum() == pytest.approx(1.0)
+    level, p = _change_model([0.1, 0.6, 0.3]).predict(_row(2))
+    assert p[0].tolist() == pytest.approx([0.1, 0.6, 0.3, 0, 0])
+
+
+def test_region_with_no_known_level_falls_back_to_weather_alone():
+    level, p = _change_model([0.0, 0.2, 0.8]).predict(_row(np.nan))
+    assert level[0] == 3 and p[0, 2] == pytest.approx(0.7)
 
 
 def test_scores_count_too_low_and_too_high():
@@ -227,3 +254,118 @@ def test_past_days_come_from_the_archive_and_today_from_the_forecast():
 def test_a_region_below_1000_m_still_has_its_lowest_band():
     h = physics.hourly_hazard(_hours(snowfall=[2.0] * 96), 1200, 815)
     assert h["bands_present"].tolist() == [True, False, False, False, False]
+
+
+def test_modelled_snow_depth_and_its_change_are_added():
+    d = _daily(10)
+    snow = {"time": d["time"], "sd": [50, 50, 80, 78, None, 75, 74, 73, 72, 71]}
+    _, F = features.weather_features(d, 2200, 47.1, 11.3, snow)
+    sd, c1, c3 = (F[:, features.NAMES.index(k)] for k in ("sd", "sd_change1", "sd_change3"))
+    assert sd[2] == 80 and c1[2] == 30 and c3[3] == 28
+    assert np.isnan(sd[4]) and np.isnan(c1[0])
+
+
+def test_station_readings_are_averaged_and_gaps_skipped():
+    near = [{"id": "1", "alt": 1500.0}, {"id": "2", "alt": 2000.0}, {"id": "3", "alt": 1800.0}]
+    day = dt.date(2026, 1, 10)
+    tables = {"1": {"sd": {"2026-01-10": 100.0, "2026-01-09": 80.0, "2026-01-07": 70.0}, "t": {"2026-01-10": -4.0}},
+              "2": {"sd": {"2026-01-10": 200.0, "2026-01-09": 190.0}, "t": {}},
+              "3": {"sd": {"2026-01-10": None}, "t": {"2026-01-10": 0.0}}}
+    depth, c1, c3, temp, alt = features.station_lags(near, tables, day)
+    assert (depth, c1, c3, temp, alt) == (150.0, 15.0, 30.0, -4.0, 1750.0)
+    assert all(np.isnan(v) for v in features.station_lags(near, {}, day))
+
+
+def test_nearest_stations_ignores_far_ones():
+    stats = {"R": {"lat": 47.0, "lon": 11.0}}
+    st = [{"id": "near", "lat": 47.1, "lon": 11.0, "alt": 1500}, {"id": "far", "lat": 48.0, "lon": 15.0, "alt": 1500}]
+    assert [s["id"] for s in features.nearest_stations(stats, st)["R"]] == ["near"]
+
+
+def test_station_series_prefers_the_gauge_and_reads_minus_one_as_no_snow():
+    par = {"sh": {"data": [12.0, None, None]}, "sh_manu": {"data": [8.0, -1.0, None]}, "tl_mittel": {"data": [1.0, 2.0, 3.0]}}
+    out = sources.station_series(["a", "b", "c"], par)
+    assert out["sd"] == [12.0, 0.0, None] and out["t"] == [1.0, 2.0, 3.0]
+
+
+def test_noon_depth_keeps_one_value_per_day_in_cm():
+    hourly = {"time": ["2026-01-01T11:00", "2026-01-01T12:00", "2026-01-02T12:00"], "snow_depth": [1.0, 1.25, None]}
+    assert sources.noon_depth(hourly) == {"time": ["2026-01-01", "2026-01-02"], "sd": [125.0, None]}
+
+
+# ----------------------------------------------------------- snow simulation
+
+def _winter(n, **over):
+    w = {"tmean": np.full(n, -6.0), "tmin": np.full(n, -10.0), "tmax": np.full(n, -3.0), "hn": np.zeros(n),
+         "rain": np.zeros(n), "wind": np.full(n, 10.0), "rad": np.full(n, 3.0)}
+    w.update(over)
+    return w
+
+
+def _sim(w):
+    rows, layers = snowsim.run(w["tmean"], w["tmin"], w["tmax"], w["hn"], w["rain"], w["wind"], w["rad"],
+                               keep_last=True)
+    return [dict(zip(snowsim.NAMES, r)) for r in rows], layers
+
+
+def test_snow_piles_up_and_settles():
+    hn = np.zeros(20)
+    hn[2] = 50
+    rows, _ = _sim(_winter(20, hn=hn, tmean=np.full(20, -2.0)))
+    assert rows[1]["sim_depth"] == 0 and rows[2]["sim_depth"] == 50
+    assert 30 < rows[19]["sim_depth"] < 48                 # settled, not gone
+
+
+def test_thin_snow_in_long_cold_turns_weak_and_is_dangerous_once_buried():
+    hn = np.zeros(40)
+    hn[0], hn[30] = 25, 45
+    rows, layers = _sim(_winter(40, hn=hn, tmean=np.full(40, -12.0)))
+    assert rows[29]["sim_base_weak"] > 0.6                 # sugary after a month of cold
+    assert rows[29]["sim_index"] == 0                      # nothing lies on it yet
+    assert rows[30]["sim_index"] > 0.8 and rows[30]["sim_slab"] == pytest.approx(45, abs=1)
+    assert rows[30]["sim_load3"] == 45 and layers[0].kind == "facet"
+
+
+def test_deep_mild_snowpack_stays_well_bonded():
+    hn = np.zeros(40)
+    hn[0], hn[5], hn[30] = 120, 60, 40
+    rows, _ = _sim(_winter(40, hn=hn, tmean=np.full(40, -2.0)))
+    assert rows[30]["sim_index"] < 0.1
+
+
+def test_frost_from_clear_calm_nights_is_buried_as_a_weak_layer():
+    n = 20
+    hn = np.zeros(n)
+    hn[0], hn[12] = 150, 35                                # deep pack, so cold alone does not weaken it
+    calm = _winter(n, hn=hn, tmean=np.full(n, -3.0), tmin=np.full(n, -9.0), rad=np.full(n, 5.0))   # cloudless
+    rows, layers = _sim(calm)
+    assert any(l.kind == "hoar" for l in layers) and rows[12]["sim_weak"] > 0.8
+    windy = dict(calm, wind=np.full(n, 50.0))
+    rows_w, layers_w = _sim(windy)
+    assert not any(l.kind == "hoar" for l in layers_w) and rows_w[12]["sim_index"] < 0.2
+
+
+def test_thaw_wets_the_surface_and_a_cold_night_makes_a_crust():
+    n = 12
+    hn = np.zeros(n)
+    hn[0] = 100
+    t = np.full(n, -4.0)
+    t[5] = 4.0
+    rows, layers = _sim(_winter(n, hn=hn, tmean=t, tmax=t + 3, tmin=t - 4))
+    assert rows[5]["sim_wet"] == 1 and rows[5]["sim_depth"] < rows[4]["sim_depth"]
+    assert rows[6]["sim_wet"] == 0 and rows[8]["sim_crust_days"] > 0 and layers[-1].kind == "crust"
+
+
+def test_simulation_sentence_is_plain():
+    row = dict(zip(snowsim.NAMES, [120, 0.8, 45, 30, 1.2, 0.8, 2, 0, 0]))
+    assert snowsim.describe(list(row.values())) == \
+        "Weak layer about 45 cm down, buried 2 days ago, with fresh snow loaded onto it in the last three days."
+    assert snowsim.describe([5, 0, 0, 0, 0, 0, 0, 0, 0]) == "Hardly any snow."
+
+
+def test_cloudy_nights_grow_no_frost_layer():
+    n = 20
+    hn = np.zeros(n)
+    hn[0], hn[12] = 150, 35
+    _, layers = _sim(_winter(n, hn=hn, tmean=np.full(n, -3.0), tmin=np.full(n, -9.0), rad=np.full(n, 2.0)))
+    assert not any(l.kind == "hoar" for l in layers)

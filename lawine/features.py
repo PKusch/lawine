@@ -6,12 +6,18 @@ import json
 
 import numpy as np
 
-from . import sources, terrain
+from . import snowsim, sources, terrain
 
 NAMES = ["hn1", "hn1_prev", "hn3", "hn7", "rain1", "rain3", "tmax", "tmean", "tmin", "dt1", "dt3", "tmax3",
          "wind", "wind3", "gust", "drift3", "rad", "thaw3", "pack", "pack_change3", "days_since_snow",
-         "season_snow", "day_of_winter", "ref_m", "lat", "lon"]
-LAGS = ["prev_level", "prev_max3", "prev_tendency", "prev_old_snow", "prev_wet", "prev_fresh"]
+         "season_snow", "day_of_winter", "ref_m", "lat", "lon",
+         "sd", "sd_change1", "sd_change3"] + snowsim.NAMES
+GROUPS = {"modelled snow depth": ["sd", "sd_change1", "sd_change3"],
+          "snow-layer simulation": snowsim.NAMES,
+          "station measurements": ["st_depth", "st_change1", "st_change3", "st_temp", "st_alt"],
+          "yesterday's bulletin": ["prev_level", "prev_max3", "prev_tendency", "prev_old_snow", "prev_wet", "prev_fresh"]}
+LAGS = ["prev_level", "prev_max3", "prev_tendency", "prev_old_snow", "prev_wet", "prev_fresh",
+        "st_depth", "st_change1", "st_change3", "st_temp", "st_alt"]
 TENDENCY = {"decreasing": -1.0, "steady": 0.0, "increasing": 1.0}
 
 
@@ -42,7 +48,8 @@ def _clean(v) -> np.ndarray:
     return np.interp(idx, idx[ok], a[ok])
 
 
-def weather_features(daily: dict, ref_m: float, lat: float, lon: float) -> tuple[list[dt.date], np.ndarray]:
+def weather_features(daily: dict, ref_m: float, lat: float, lon: float,
+                     snow: dict | None = None) -> tuple[list[dt.date], np.ndarray]:
     """One row of features per day of a daily weather series (must start in autumn)."""
     days = [dt.date.fromisoformat(t) for t in daily["time"]]
     hn = _clean(daily["snowfall_sum"])
@@ -74,7 +81,58 @@ def weather_features(daily: dict, ref_m: float, lat: float, lon: float) -> tuple
             drift3, rad, _roll(np.maximum(tmean, 0), 3), pack, pack - np.concatenate([pack[:3], pack[:-3]]),
             since, np.cumsum(hn), np.array([(d - start).days for d in days], float),
             np.full(n, ref_m), np.full(n, lat), np.full(n, lon)]
+    by_day = dict(zip(snow["time"], snow["sd"])) if snow else {}
+    sd = np.array([np.nan if by_day.get(str(d)) is None else by_day[str(d)] for d in days], float)
+    back = lambda a, k: np.concatenate([np.full(k, np.nan), a[:-k]])
+    cols += [sd, sd - back(sd, 1), sd - back(sd, 3)]
+    doy = np.array([d.timetuple().tm_yday for d in days], float)
+    sim = snowsim.run(tmean, tmin, tmax, hn, rain, wind, rad, doy)
+    cols += [sim[:, j] for j in range(sim.shape[1])]
     return days, np.column_stack(cols)
+
+
+def nearest_stations(stats: dict[str, dict], stations: list[dict], k=3, within_km=40.0) -> dict[str, list[dict]]:
+    """Up to three measuring stations closest to each region's centre."""
+    out = {}
+    for rid, st in stats.items():
+        d = [(float(np.hypot((s["lat"] - st["lat"]) * 111.3, (s["lon"] - st["lon"]) * 76.0)), s) for s in stations]
+        out[rid] = [s for dist, s in sorted(d, key=lambda x: x[0])[:k] if dist <= within_km]
+    return out
+
+
+def station_lags(near: list[dict], tables: dict[str, dict], day: dt.date) -> list[float]:
+    """Measured snow depth, its 1- and 3-day change, temperature and station height, as known on `day`."""
+    depth, c1, c3, temp, alt = [], [], [], [], []
+    for s in near:
+        t = tables.get(s["id"])
+        if not t:
+            continue
+        v = [t["sd"].get(str(day - dt.timedelta(days=k))) for k in (0, 1, 3)]
+        if v[0] is None:
+            continue
+        depth.append(v[0])
+        alt.append(s["alt"])
+        if v[1] is not None:
+            c1.append(v[0] - v[1])
+        if v[2] is not None:
+            c3.append(v[0] - v[2])
+        if t["t"].get(str(day)) is not None:
+            temp.append(t["t"][str(day)])
+    mean = lambda a: float(np.mean(a)) if a else np.nan
+    return [mean(depth), mean(c1), mean(c3), mean(temp), mean(alt)]
+
+
+def station_tables(year: int) -> dict[str, dict]:
+    path = sources.CACHE / "stations" / f"hist-{year}.json"
+    if not path.exists():
+        return {}
+    return {sid: {"sd": dict(zip(v["time"], v["sd"])), "t": dict(zip(v["time"], v["t"]))}
+            for sid, v in json.loads(path.read_text()).items()}
+
+
+def snow_table(year: int) -> dict[str, dict]:
+    path = sources.CACHE / "weather" / f"snow-{year}.json"
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 def training_table(stats: dict[str, dict], today: dt.date):
@@ -86,13 +144,15 @@ def training_table(stats: dict[str, dict], today: dt.date):
             continue
         weather = json.loads(path.read_text())
         days = sources.winter_days(year, today)
+        snow, tables = snow_table(year), station_tables(year)
+        near = nearest_stations(stats, sources.stations())
         recs = {d: sources.day_bulletins(d, today) for d in days}
         levels = {d: {r: rec["level"] for r, rec in v.items()} for d, v in recs.items()}
         for rid, daily in weather.items():
             if rid not in stats:
                 continue
             st = stats[rid]
-            fdays, F = weather_features(daily, st["ref_m"], st["lat"], st["lon"])
+            fdays, F = weather_features(daily, st["ref_m"], st["lat"], st["lon"], snow.get(rid))
             lv = np.array([levels.get(d, {}).get(rid, np.nan) for d in fdays], float)
             for i, d in enumerate(fdays):
                 if np.isnan(lv[i]) or i < 5:
@@ -100,6 +160,7 @@ def training_table(stats: dict[str, dict], today: dt.date):
                 last3 = lv[max(0, i - 3):i]
                 lag = [lv[i - 1], np.nanmax(last3) if (~np.isnan(last3)).any() else np.nan]
                 lag += bulletin_lags(recs.get(fdays[i - 1], {}).get(rid))
+                lag += station_lags(near[rid], tables, fdays[i - 1])
                 X.append(np.concatenate([F[i], lag]))
                 y.append(int(lv[i]))
                 meta.append((year, rid, d))
@@ -115,24 +176,30 @@ def load_stats(regions: list[dict]) -> dict[str, dict]:
     return out
 
 
+def _drop_if_stale(path, end: dt.date) -> None:
+    if path.exists():
+        have = json.loads(path.read_text())
+        last = next(iter(have.values()))["time"][-1] if have else ""
+        if last < str(end):
+            path.unlink()
+
+
 def fetch_history(stats: dict[str, dict], today: dt.date) -> None:
-    """Weather for past winters (every second region, to stay inside the free
-    weather service's limits) and for all regions this winter."""
+    """Daily weather, modelled snow depth and station measurements, every winter since 2022/23."""
     ids = sorted(stats)
+    pts = {r: (stats[r]["lat"], stats[r]["lon"], stats[r]["ref_m"]) for r in ids}
+    sids = sorted({s["id"] for near in nearest_stations(stats, sources.stations()).values() for s in near})
     this = today.year if today.month >= 11 else today.year - 1
     for year in range(sources.FIRST_WINTER, this + 1):
-        use = ids if year == this else ids[::2]
-        pts = {r: (stats[r]["lat"], stats[r]["lon"], stats[r]["ref_m"]) for r in use}
         end = min(dt.date(year + 1, 5, 5), today - dt.timedelta(days=1))
-        key = str(year)
-        path = sources.CACHE / "weather" / f"hist-{key}.json"
-        if year == this and path.exists():
-            have = json.loads(path.read_text())
-            last = next(iter(have.values()))["time"][-1] if have else ""
-            if last < str(end):
-                path.unlink()                                      # refresh the running winter
-        sources.weather_history(key, pts, dt.date(year, 10, 15), end)
-        print("weather", year, len(pts), flush=True)
+        start = dt.date(year, 10, 15)
+        if year == this:                                           # refresh the running winter
+            for name in (f"weather/hist-{year}.json", f"weather/snow-{year}.json", f"stations/hist-{year}.json"):
+                _drop_if_stale(sources.CACHE / name, end)
+        sources.weather_history(str(year), pts, start, end)
+        sources.snow_history(str(year), pts, start, end)
+        sources.station_history(str(year), sids, start, end)
+        print("history", year, len(pts), "regions", len(sids), "stations", flush=True)
 
 
 if __name__ == "__main__":

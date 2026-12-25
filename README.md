@@ -20,9 +20,10 @@ chance of an avalanche.
 
 1. **Official level first.** Where the avalanche warning services have published a bulletin,
    Lawine shows their level and never changes it.
-2. **A model for the days after.** It learned from past official ratings (winter 2022/23
-   onwards) and the weather on those days: new snow, wind, rain, warming, and yesterday's level.
-   When unsure between two levels it picks the higher one.
+2. **A model for the days after.** It starts from the last official level and asks one
+   question: will it go down, stay, or go up? It only moves the level when the weather makes
+   a change likely. It learned from 67,749 past official ratings (winter 2022/23 onwards) and
+   the weather, measured snow depth and simulated snow layers on those days.
 3. **Hour by hour.** From the hourly forecast it works out fresh snow, wind moving snow onto
    sheltered slopes, rain, thaw, and sun on each slope direction.
 4. **Terrain.** A height map gives the steep ground (30° or more) above each piste and around
@@ -31,23 +32,40 @@ chance of an avalanche.
 
 ## How good is the model
 
-Tested on winter 2025/26, which the model never saw (8,762 region-days). "Right" means it
+Tested on winter 2025/26, which the model never saw (17,554 region-days). "Right" means it
 matched the official level. The numbers are in `data/metrics.json`.
 
 | Looking ahead | Model right | "Same as today" right |
 |---|---|---|
-| 1 day | 81% | 86% |
-| 2 days | 73% | 75% |
-| 3 days | 70% | 69% |
-| 4 days | 67% | 66% |
+| 1 day | 86% | 86% |
+| 2 days | 77% | 76% |
+| 3 days | 73% | 69% |
+| 4 days | 70% | 66% |
 
-Plainly: for the next day the model does **not** beat the simple guess that the level stays
-the same. It draws level from three days out. Its one real advantage is the days when the
-level changes: it gets the new level right 42% of the time, where "same as today" is always
-wrong. It is within one level of the official rating almost every time.
+Plainly: for the next day the model is no better than the simple guess that the level stays
+the same. It pulls ahead from the second day and is four points better at four days. It is
+within one level of the official rating almost every time.
 
-That is why Lawine shows the official level whenever one exists, and uses the model only for
-the days after.
+It is careful rather than bold. The official level changed on 14% of days, and the model
+caught the new level on only 21% of those.
+
+### What did not help
+
+Three inputs were added to make the model sharper: snow depth measured at 134 mountain
+stations, snow depth from the weather model, and a day-by-day simulation of the snow layers.
+Leaving any one of them out changes the next-day score by a fraction of a point. What did
+help was changing the question from "which level?" to "does the level change?".
+
+### The snow-layer simulation
+
+`lawine/snowsim.py` replays each winter's weather day by day. Every snowfall becomes a layer.
+Layers settle, melt and refreeze into crusts. Long cold spells over thin snow turn it sugary,
+and clear, calm, cold nights grow frost on the surface that the next snowfall buries. The app
+shows the weakest buried layer it finds for each region.
+
+It is a much simpler cousin of research models such as SNOWPACK (SLF) and Crocus
+(Météo-France). It runs on daily weather for one height and a shaded slope. Treat its layers
+as a rough sketch, not a snow profile.
 
 ## What it cannot do
 
@@ -76,11 +94,12 @@ Tests need no network:
 - Bulletins: the Austrian avalanche warning services, through avalanche.report (EAWS format).
 - Region outlines: EAWS, regions.avalanches.org.
 - Weather: Open-Meteo, including GeoSphere Austria models.
+- Station measurements: GeoSphere Austria, https://data.hub.geosphere.at.
 - Pistes, ski areas and peaks: © OpenStreetMap contributors.
 - Heights: Mapzen terrain tiles on AWS.
 
 ## Status
 
-First working version. The method follows published research (random-forest danger-level
-models at SLF in Switzerland, and work on Tyrol and Salzburg at BFW Innsbruck) but uses only
-free weather data, with no snowpack simulation.
+Working version. The method follows published research (random-forest danger-level models at
+SLF in Switzerland, and work on Tyrol and Salzburg at BFW Innsbruck) but uses only free
+weather data and its own simple snow-layer simulation.

@@ -14,7 +14,7 @@ import numpy as np
 import shapely
 from shapely.geometry import mapping, shape
 
-from . import features, physics, sources, terrain, train
+from . import features, physics, snowsim, sources, terrain, train
 
 WEB = sources.ROOT / "web" / "data"
 DAYS = 5
@@ -89,6 +89,8 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
     hist_path = sources.CACHE / "weather" / f"hist-{this}.json"
     hist = json.loads(hist_path.read_text()) if hist_path.exists() else {}
 
+    snow_hist, tables = features.snow_table(this), features.station_tables(this)
+    near = features.nearest_stations(stats, sources.stations())
     dates = [today + dt.timedelta(days=k) for k in range(DAYS)]
     bulletins = {d: sources.day_bulletins(d, today) for d in
                  [today - dt.timedelta(days=k) for k in (3, 2, 1)] + dates[:2]}
@@ -98,6 +100,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
             names[rid] = rec["name"]
 
     n_w = len(features.NAMES)
+    sim0 = features.NAMES.index(snowsim.NAMES[0])
     region_out, fields, levels_by_region = [], {}, {}
     for f in regs:
         rid = f["properties"]["id"]
@@ -105,7 +108,12 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
         if rid not in fc:
             continue
         daily = merged_daily(hist.get(rid), fc[rid]["daily"])
-        fdays, F = features.weather_features(daily, st["ref_m"], st["lat"], st["lon"])
+        live = sources.noon_depth(fc[rid]["hourly"])
+        past = snow_hist.get(rid, {"time": [], "sd": []})
+        keep = [i for i, t in enumerate(past["time"]) if t < live["time"][0]] if live["time"] else []
+        snow = {"time": [past["time"][i] for i in keep] + live["time"], "sd": [past["sd"][i] for i in keep] + live["sd"]}
+        fdays, F = features.weather_features(daily, st["ref_m"], st["lat"], st["lon"], snow)
+        measured = features.station_lags(near[rid], tables, today - dt.timedelta(days=1))   # latest readings
         row = {d: i for i, d in enumerate(fdays)}
         h = physics.hourly_hazard(fc[rid]["hourly"], st["ref_m"], st["max_m"])
         hour_day = [t.date() for t in h["times"]]
@@ -124,7 +132,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
             if not before and last_official:                                  # problems as last known, no tendency
                 extra = [np.nan] + features.bulletin_lags(last_official)[1:]
             x = np.concatenate([F[row[d]], [trail[-1] if trail else np.nan, max(trail[-3:]) if trail else np.nan],
-                                extra])
+                                extra, measured])
             m_level, p = train.decide(model, x[None, :])
             m_level, p = int(m_level[0]), p[0]
             level = official["level"] if official else m_level
@@ -162,6 +170,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
                 "bands": [round(float(v / (band.max() or 1)), 2) for v in band],
                 "hn24": round(float(h["hn24"][sl][:, hi].max()), 0), "wind": round(float(h["wind"][sl].max()), 0),
                 "tmax": round(float(h["temp"][sl, :].max(axis=0)[min(2, len(terrain.BANDS) - 1)]), 0),
+                "sim": snowsim.describe(F[row[d], sim0:sim0 + len(snowsim.NAMES)]),
                 "highlights": official["highlights"] if official else "",
                 "problems": [{"type": p_["type"], "aspects": p_["aspects"], "lower": p_["lower"], "upper": p_["upper"]}
                              for p_ in (official["problems"] if official else [])],
