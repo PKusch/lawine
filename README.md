@@ -9,12 +9,43 @@
 **Read the official bulletin before you go: [lawinen.at](https://www.lawinen.at).**
 **Lawine adds to it. It does not replace it.**
 
-## What it does
+## What is different
 
-- Shows today's and tomorrow's official danger level for every Austrian warning region on a map.
-- Gives an outlook for the three days after that, where no official bulletin exists yet.
-- Says at what time of day each region is most critical.
-- Ranks pistes and summits by how much loaded steep ground sits above them that day.
+The official bulletin tells you how dangerous a **region** is, for **today and tomorrow**.
+Lawine starts there and adds three things the bulletin does not give:
+
+| | Official bulletin | Lawine adds |
+|---|---|---|
+| **Where** | A warning region, such as "Stubai Alps Central" | The named pistes and summits inside it, ranked by how much loaded steep ground sits above them |
+| **When** | One rating per day | The hours of the day when it is most critical |
+| **How far ahead** | Today and tomorrow | Three more days |
+
+An example from 25 December 2026: the bulletin says level 4 in the central Stubai Alps.
+Lawine says the Ötztal ski route at Stubaier Gletscher is the most exposed run in Austria
+that day, with 576 hectares of steep ground above it.
+
+### How it was built
+
+- **It never overrules the experts.** Where an official level exists, Lawine shows that level.
+  Its own model only fills the days no bulletin covers.
+- **It shows its own score.** The app has a "How good is it?" tab with results from a winter
+  the model never saw, next to the simple guess "same as today".
+- **It records what did not work.** Four ideas were tested and made no difference. They are
+  listed below, with the numbers.
+- **It is plain about pistes.** An open marked piste is not in the danger shown. A closed one is.
+
+### What is proven and what is not
+
+| Part | How well it is checked |
+|---|---|
+| Danger level for today and tomorrow | Official. Not Lawine's work. |
+| Danger level three to four days ahead | Tested on a full unseen winter. About four points better than "same as today". |
+| Danger level for the next day | Tested. Only ties "same as today" (86%). |
+| Time of day | Built from weather rules. Not yet checked against real avalanche records. |
+| Piste and summit ranking | Built from a height map and the day's picture. Not yet checked against real avalanche records. |
+
+So the piste ranking and the time of day are the new part, and also the least proven. Nobody
+with avalanche training has reviewed them.
 
 ## Does the danger apply on marked pistes?
 
