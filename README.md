@@ -39,7 +39,7 @@ that day, with 576 hectares of steep ground above it.
 | Part | How well it is checked |
 |---|---|
 | Danger level for today and tomorrow | Official. Not Lawine's work. |
-| Danger level three to four days ahead | Tested on a full unseen winter. About four points better than "same as today". |
+| Danger level three to four days ahead | Tested on a full unseen winter. Three to four points better than "same as today". |
 | Danger level for the next day | Tested. Only ties "same as today" (86%). |
 | Time of day | Built from weather rules. Not yet checked against real avalanche records. |
 | Piste and summit ranking | Built from a height map and the day's picture. Not yet checked against real avalanche records. |
