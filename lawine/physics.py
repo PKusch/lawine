@@ -13,6 +13,7 @@ direction it gives a 0..1 strength for each avalanche problem.
 from __future__ import annotations
 
 import datetime as dt
+from zoneinfo import ZoneInfo
 
 import numpy as np
 
@@ -41,6 +42,12 @@ def _trail(a: np.ndarray, hours: int) -> np.ndarray:
     return out
 
 
+def winter_clock(times: list[dt.datetime]) -> np.ndarray:
+    """Hour of the day by winter time. The sun does not move its noon when the clocks go forward."""
+    zone = ZoneInfo("Europe/Vienna")
+    return np.array([t.hour - t.replace(tzinfo=zone).dst().total_seconds() / 3600 for t in times], float)
+
+
 def sun_factor(hours: np.ndarray, doy: np.ndarray) -> np.ndarray:
     """How directly the sun shines on each compass direction at each local hour (hours x 8)."""
     az = 180.0 + 15.0 * (hours - 12.3)                               # rough sun direction
@@ -58,7 +65,7 @@ def hourly_hazard(hourly: dict, ref_m: float, max_m: float) -> dict:
     """
     times = [dt.datetime.fromisoformat(t) for t in hourly["time"]]
     n = len(times)
-    hrs = np.array([t.hour for t in times], float)
+    hrs = winter_clock(times)
     doy = np.array([t.timetuple().tm_yday for t in times], float)
     t_ref = _arr(hourly["temperature_2m"])
     precip_snow = _arr(hourly["snowfall"])                            # cm at the reference height

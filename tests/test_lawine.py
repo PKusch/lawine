@@ -475,3 +475,8 @@ def test_an_all_day_rating_has_no_halves_and_a_steady_day_stays_flat():
     sub = {k: np.full((24, 5, 8), 0.5) for k in ("new_snow", "wind_slab", "wet_snow")}
     field = build.day_field(sub, rec, np.zeros((5, 8)), 3, 2200)
     assert np.ptp(field) < 1e-9
+
+
+def test_the_sun_is_an_hour_later_on_the_clock_in_summer_time():
+    noon = [dt.datetime(2026, 1, 15, 12), dt.datetime(2026, 4, 15, 12)]
+    assert physics.winter_clock(noon).tolist() == [12.0, 11.0]
