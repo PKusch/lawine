@@ -480,3 +480,26 @@ def test_an_all_day_rating_has_no_halves_and_a_steady_day_stays_flat():
 def test_the_sun_is_an_hour_later_on_the_clock_in_summer_time():
     noon = [dt.datetime(2026, 1, 15, 12), dt.datetime(2026, 4, 15, 12)]
     assert physics.winter_clock(noon).tolist() == [12.0, 11.0]
+
+
+# ------------------------------------------------------- check against accidents
+
+def test_accidents_without_a_place_height_or_direction_are_left_out():
+    from lawine import accident_check as ac
+    good = {"country_id": 1, "datum": "2024-02-03 13:20:00", "elevation": 2300, "latitude": 47.1, "longitude": 11.2,
+            "aspect_id": 2, "valid_time": True}
+    raw = [good, dict(good, country_id=2), dict(good, elevation=None), dict(good, aspect_id=9),
+           dict(good, datum="2019-02-03 13:20:00"), dict(good, valid_time=False)]
+    out = ac.accidents(raw)
+    assert len(out) == 2
+    assert out[0]["aspect"] == terrain.ASPECTS.index("NE") and out[0]["hour"] == 13
+    assert terrain.BANDS[out[0]["band"]] == 2250
+    assert out[1]["hour"] is None                          # time not known: used for the slope only
+
+
+def test_a_flat_picture_scores_a_coin_toss_and_a_right_one_scores_high():
+    from lawine import accident_check as ac
+    assert ac.better_than_others(1.0, np.ones(10)) == 0.5
+    assert ac.better_than_others(2.0, np.array([1.0, 1.0, 2.0, 3.0])) == pytest.approx(0.625)
+    s = ac.summary([0.9] * 30, [dt.date(2024, 1, 1 + i) for i in range(30)])
+    assert s["score"] == s["low"] == s["high"] == 0.9 and s["n"] == 30

@@ -41,11 +41,12 @@ that day, with 576 hectares of steep ground above it.
 | Danger level for today and tomorrow | Official. Not Lawine's work. |
 | Danger level three to four days ahead | Tested on a full unseen winter. Three to four points better than "same as today". |
 | Danger level for the next day | Tested. Less than a point better than "same as today". |
-| Time of day | Built from weather rules. Not yet checked against real avalanche records. |
-| Piste and summit ranking | Built from a height map and the day's picture. Not yet checked against real avalanche records. |
+| Which slopes are worse (direction and height) | Checked on 506 real accidents. Better than chance, but only a little: 57%, where a coin toss is 50%. |
+| Time of day | Checked on 452 real accidents. No better than a coin toss: 51%. |
+| Piste and summit ranking | Uses the slope picture above and a height map. The ranking itself is not checked. |
 
-So the piste ranking and the time of day are the new part, and also the least proven. Nobody
-with avalanche training has reviewed them.
+So the piste ranking and the time of day are the new part, and also the least proven. Do not
+plan around the hours Lawine shows. Nobody with avalanche training has reviewed them.
 
 ## Does the danger apply on marked pistes?
 
@@ -98,6 +99,25 @@ caught the new level on only 22% of those.
 On 1 August 2026 many warning regions were split and given new codes, 62 of the current ones.
 Their older ratings are filed under the old codes. Lawine now reads those too, which added
 about 15,000 ratings to learn from.
+
+### Does it match real accidents?
+
+Austria's avalanche services record accidents at lawis.at, with the place, the height, the
+direction of the slope and the time. `python -m lawine.accident_check` rebuilds the app's
+picture for each accident day from December 2022 to April 2025 and scores it. 50% is a coin
+toss, 100% is perfect. The range shows how far luck could move the result.
+
+| Question | Score | Range | Accidents |
+|---|---|---|---|
+| Was the slope that slid marked worse than the slopes of other accidents? | 57% | 54% to 60% | 506 |
+| The same, using only the bulletin's own slopes | 52% | 49% to 54% | 506 |
+| Was the danger higher at the hour of the accident than at the hours of other accidents? | 51% | 48% to 54% | 452 |
+
+Plainly: the slope picture carries some real information. The time of day does not, as far as
+these accidents show. Most of them were set off by people, and people ski late morning to early
+afternoon whatever the snow does. Avalanches that come down on their own in the afternoon sun
+harm few people and are mostly missing here, so the test is hard on the time of day. It is
+still the only test there is so far, and Lawine did not pass it.
 
 ### What did not help
 
@@ -184,6 +204,7 @@ node --test tests/web.test.mjs
 ## Sources
 
 - Bulletins: the Austrian avalanche warning services, through avalanche.report (EAWS format).
+- Accidents: lawis.at, the record kept by the Austrian avalanche warning services.
 - Region outlines: EAWS, regions.avalanches.org.
 - Weather: Open-Meteo, including GeoSphere Austria models.
 - Station measurements: GeoSphere Austria, https://data.hub.geosphere.at.

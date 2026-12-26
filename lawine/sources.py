@@ -283,6 +283,27 @@ def snow_history(key: str, points: dict[str, tuple[float, float, float]],
     return {k: have[k] for k in points}
 
 
+def hourly_past(days: dict[dt.date, dict[str, tuple[float, float, float]]], lead_in: int) -> dict[str, dict]:
+    """Hour-by-hour weather for chosen past days and the `lead_in` days before each: {"day region": hourly}.
+    Asks only for the days needed. Cached, and saved as it goes, so it can be stopped and resumed."""
+    path = CACHE / "weather" / "hourly-past.json"
+    have = json.loads(path.read_text()) if path.exists() else {}
+    todo = [d for d in sorted(days) if any(f"{d} {r}" not in have for r in days[d])]
+
+    def one(day):
+        docs = _open_meteo("historical-forecast-api.open-meteo.com", list(days[day].values()),
+                           {"hourly": HOURLY, "start_date": str(day - dt.timedelta(days=lead_in)), "end_date": str(day)})
+        return {f"{day} {r}": d["hourly"] for r, d in zip(days[day], docs)}
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for i in range(0, len(todo), 20):
+        with ThreadPoolExecutor(3) as ex:
+            for part in ex.map(one, todo[i:i + 20]):
+                have.update(part)
+        path.write_text(json.dumps(have))
+    return have
+
+
 def noon_depth(hourly: dict) -> dict:
     """Keep one snow-depth value per day (12:00), in cm."""
     out = {"time": [], "sd": []}
