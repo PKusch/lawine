@@ -45,5 +45,22 @@ const Lib = {
     const spelled = (t) => Lib.plain(String(t ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue'));
     return texts.some((t) => Lib.plain(t).includes(q) || spelled(t).includes(q));
   },
+
+  /* The part of the address after #, so a view can be bookmarked or sent to someone. */
+  toHash({ date, tab, region, name }) {
+    const p = new URLSearchParams();
+    if (date) p.set('day', date);
+    if (tab) p.set('tab', tab);
+    if (region) p.set('region', region);
+    if (name) p.set('name', name);
+    return '#' + p.toString();
+  },
+
+  fromHash(hash) {
+    const p = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+    const tab = p.get('tab');
+    return { date: p.get('day'), tab: ['pistes', 'peaks', 'regions', 'about'].includes(tab) ? tab : null,
+      region: p.get('region'), name: p.get('name') };
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

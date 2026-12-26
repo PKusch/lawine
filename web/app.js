@@ -222,7 +222,24 @@ function select(it) {
   renderAll();
 }
 
-function renderAll() { renderDays(); renderMap(); renderList(); renderDetail(); }
+function writeAddress() {
+  const s = state.sel;
+  history.replaceState(null, '', Lib.toHash({ date: D.dates[state.day], tab: state.tab, region: s && s.r, name: s && s.d ? s.n : null }));
+}
+
+function readAddress() {
+  const want = Lib.fromHash(location.hash);
+  if (want.tab) state.tab = want.tab;
+  if (D.dates.includes(want.date)) state.day = D.dates.indexOf(want.date);
+  if (!want.region) return;
+  const from = state.tab === 'peaks' ? D.peaks : D.pistes;
+  state.sel = want.name ? from.find((x) => x.r === want.region && x.n === want.name) || null : regionById[want.region] || null;
+}
+
+function renderAll() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
+  renderDays(); renderMap(); renderList(); renderDetail(); writeAddress();
+}
 
 async function start() {
   const [fc, geo] = await Promise.all([fetch('data/forecast.json').then((r) => r.json()), fetch('data/regions.geojson').then((r) => r.json())]);
@@ -232,6 +249,7 @@ async function start() {
   $('#stale').hidden = !stale;
   $('#stale').textContent = stale;
   D.regions.forEach((r) => { regionById[r.id] = r; r.r = r.id; });
+  readAddress();
   map = L.map('map', { zoomSnap: 0.5 }).setView([47.3, 12.6], 7.5);
   L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 16, opacity: 0.75,
     attribution: 'Map: © OpenStreetMap contributors, SRTM | Style: © OpenTopoMap (CC-BY-SA)' }).addTo(map);
@@ -249,7 +267,6 @@ async function start() {
   document.querySelector('.tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     state.tab = b.dataset.tab; state.sel = null;
-    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
     renderAll();
   });
   $('#province').addEventListener('change', (e) => { state.province = e.target.value; renderAll(); });
@@ -265,6 +282,7 @@ async function start() {
     else if (li.dataset.i) select($('#list')._items[+li.dataset.i]);
   });
   $('#detail').addEventListener('click', (e) => { if (e.target.closest('.close')) { state.sel = null; renderAll(); } });
+  if (state.sel && state.sel.lat) map.setView([state.sel.lat, state.sel.lon], state.sel.d ? 12 : 10);
   renderAll();
 }
 

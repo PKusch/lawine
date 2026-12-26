@@ -37,3 +37,10 @@ test('search finds names typed without umlauts', () => {
   assert.ok(!Lib.matches('zillertal', 'Ötztal', undefined));
   assert.ok(Lib.matches('', 'anything'));
 });
+
+test('a view survives being turned into a link and back', () => {
+  const view = { date: '2026-12-27', tab: 'peaks', region: 'AT-07-20', name: 'Großer & Kleiner Löffler' };
+  assert.deepEqual(Lib.fromHash(Lib.toHash(view)), view);
+  assert.equal(Lib.fromHash('#tab=nonsense').tab, null);
+  assert.equal(Lib.fromHash('').region, null);
+});
