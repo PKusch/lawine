@@ -86,7 +86,7 @@ function renderList() {
       .sort((a, b) => b.days[state.day].level - a.days[state.day].level || Math.max(...b.days[state.day].curve) - Math.max(...a.days[state.day].curve));
     list.innerHTML = rs.map((r, i) => {
       const d = r.days[state.day];
-      return `<li data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
+      return `<li tabindex="0" data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
         <div class="when">Most critical <b>${win(d.window)}</b>${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
         <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
@@ -97,7 +97,7 @@ function renderList() {
   list.innerHTML = its.map((it, i) => {
     const d = it.d[state.day], r = regionById[it.r], rd = r.days[state.day];
     const where = state.tab === 'peaks' ? `${it.ele} m · ${esc(r.name)}` : `${esc(it.a || r.name)} · ${it.top} to ${it.bot} m`;
-    return `<li data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
+    return `<li tabindex="0" data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
       <div class="nm">${esc(it.n)}${it.route ? '<span class="tag">ski route</span>' : ''}</div>
       <div class="sub">${where}</div>
       <div class="when">${chip(rd.level)} ${d.i ? `most exposed <b>${win(d.w)}</b>` : 'no steep ground above'}</div></div>
@@ -237,7 +237,10 @@ function readAddress() {
 }
 
 function renderAll() {
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === state.tab));
+  document.querySelectorAll('.tabs button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.tab === state.tab);
+    b.setAttribute('aria-selected', b.dataset.tab === state.tab);
+  });
   renderDays(); renderMap(); renderList(); renderDetail(); writeAddress();
 }
 
@@ -281,6 +284,10 @@ async function start() {
     if (li.dataset.region) select(regionById[li.dataset.region]);
     else if (li.dataset.i) select($('#list')._items[+li.dataset.i]);
   });
+  $('#list').addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li')) { e.preventDefault(); e.target.click(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel) { state.sel = null; renderAll(); } });
   $('#detail').addEventListener('click', (e) => { if (e.target.closest('.close')) { state.sel = null; renderAll(); } });
   if (state.sel && state.sel.lat) map.setView([state.sel.lat, state.sel.lon], state.sel.d ? 12 : 10);
   renderAll();
