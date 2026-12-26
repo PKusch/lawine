@@ -35,7 +35,7 @@ function renderDays() {
 
 function regionStyle(f) {
   const r = regionById[f.properties.id];
-  if (!r) return { fillOpacity: 0, weight: 0 };
+  if (!r) return { fillColor: '#8a949e', fillOpacity: 0.35, color: '#55606b', weight: 0.6 };
   const d = r.days[state.day];
   let op = 0.62;
   if (state.hour >= 0) {
@@ -239,12 +239,12 @@ async function start() {
     attribution: 'Map: © OpenStreetMap contributors, SRTM | Style: © OpenTopoMap (CC-BY-SA)' }).addTo(map);
   regionLayer = L.geoJSON(geo, { style: regionStyle, onEachFeature: (f, layer) => {
     layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); });
-    layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${r.days[state.day].level}` : ''; }, { sticky: true });
+    layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${r.days[state.day].level}` : 'Not rated by the warning service'; }, { sticky: true });
   } }).addTo(map);
   map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
   markerLayer = L.layerGroup().addTo(map);
   $('#legend').innerHTML = [1, 2, 3, 4, 5].map((l) => `<div><span class="sw" style="background:${COLORS[l]}"></span>${l} ${esc(D.level_names[l])}</div>`).join('')
-    + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div>';
+    + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div><div><span class="sw" style="background:#c3c9ce"></span>not rated</div>';
   [...new Set(D.regions.map((r) => r.province))].sort().forEach((p) => $('#province').add(new Option(p, p)));
 
   $('#days').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.day = +b.dataset.day; renderAll(); } });

@@ -49,6 +49,12 @@ def band_levels(level: int, official: dict | None, ref_m: float) -> np.ndarray:
     return out
 
 
+def rated_regions(bulletins: dict) -> set[str]:
+    """Regions a warning service has rated in the last few days. The others (low foothills) get no level:
+    making one up would look like a rating nobody gave."""
+    return {rid for recs in bulletins.values() for rid in recs}
+
+
 def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None, hi: np.ndarray) -> tuple[str, str]:
     """Main problem of the day and one plain sentence on why."""
     if official and official["problems"]:
@@ -103,10 +109,11 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
     n_w = len(features.NAMES)
     sim0 = features.NAMES.index(snowsim.NAMES[0])
     region_out, fields, levels_by_region = [], {}, {}
+    rated = rated_regions(bulletins)
     for f in regs:
         rid = f["properties"]["id"]
         st = stats[rid]
-        if rid not in fc:
+        if rid not in fc or rid not in rated:
             continue
         daily = merged_daily(hist.get(rid), fc[rid]["daily"])
         live = sources.noon_depth(fc[rid]["hourly"])
@@ -214,7 +221,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
     geo = {"type": "FeatureCollection", "features": [
         {"type": "Feature", "properties": {"id": f["properties"]["id"]},
          "geometry": mapping(shapely.set_precision(shape(f["geometry"]).simplify(0.003), 0.0001))}
-        for f in regs if f["properties"]["id"] in levels_by_region]}
+        for f in regs]}
 
     out = {"generated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
            "dates": [str(d) for d in dates], "bands": terrain.BANDS, "aspects": terrain.ASPECTS,

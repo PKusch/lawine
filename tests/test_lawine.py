@@ -445,3 +445,9 @@ def test_parts_of_a_split_region_inherit_its_old_rating_only_before_the_split():
     assert before["AT-03-01-01"] is old and before["AT-03-01-02"] is old
     after = sources.inherit({"AT-03-01-01": {"level": 3}, "AT-03-01": old}, parents)
     assert "AT-03-01-02" not in after and after["AT-03-01-01"]["level"] == 3
+
+
+def test_only_regions_a_service_has_rated_lately_get_a_level():
+    day = dt.date(2026, 12, 26)
+    assert build.rated_regions({day: {"AT-07-01": {}}, day - dt.timedelta(days=2): {"AT-06-14-01": {}}}) == \
+        {"AT-07-01", "AT-06-14-01"}
