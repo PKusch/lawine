@@ -503,3 +503,19 @@ def test_a_flat_picture_scores_a_coin_toss_and_a_right_one_scores_high():
     assert ac.better_than_others(2.0, np.array([1.0, 1.0, 2.0, 3.0])) == pytest.approx(0.625)
     s = ac.summary([0.9] * 30, [dt.date(2024, 1, 1 + i) for i in range(30)])
     assert s["score"] == s["low"] == s["high"] == 0.9 and s["n"] == 30
+
+
+def test_starter_files_fill_gaps_but_never_replace_newer_work(tmp_path):
+    from lawine import starter
+    src, folder = tmp_path / "a.json", tmp_path / "starter"
+    src.write_text("packed")
+    starter.pack({"a.json.gz": src}, folder)
+    target = tmp_path / "clean" / "a.json"
+    assert starter.unpack({"a.json.gz": target}, folder) == ["a.json.gz"] and target.read_text() == "packed"
+    target.write_text("newer")
+    assert starter.unpack({"a.json.gz": target}, folder) == [] and target.read_text() == "newer"
+
+
+def test_the_repo_carries_every_starter_file_the_daily_job_needs():
+    from lawine import starter
+    assert all((starter.FOLDER / name).stat().st_size > 1000 for name in starter.parts())

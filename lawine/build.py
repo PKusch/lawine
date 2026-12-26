@@ -2,6 +2,7 @@
 
     python -m lawine.build            # refresh the forecast
     python -m lawine.build --train    # retrain first (once a season is enough)
+    python -m lawine.build --light    # no old winters, no training: what the daily job on GitHub runs
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import numpy as np
 import shapely
 from shapely.geometry import mapping, shape
 
-from . import features, physics, snowsim, sources, terrain, train
+from . import features, physics, snowsim, sources, starter, terrain, train
 
 WEB = sources.ROOT / "web" / "data"
 ACCIDENTS = sources.ROOT / "data" / "accident_check.json"
@@ -22,6 +23,10 @@ DAYS = 5
 LEVEL_WEIGHT = {1: 0.25, 2: 0.5, 3: 1.0, 4: 2.0, 5: 4.0}   # danger roughly doubles per level
 LEVEL_NAME = {1: "low", 2: "moderate", 3: "considerable", 4: "high", 5: "very high"}
 HOURS = list(range(24))
+
+
+class NoBulletins(Exception):
+    """Outside the season there is nothing to show, and inventing levels would mislead."""
 
 
 def merged_daily(hist: dict | None, fc: dict) -> dict:
@@ -112,13 +117,19 @@ def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None,
     return main, ", ".join(bits) if bits else "little new load from the weather"
 
 
-def run(today: dt.date | None = None, retrain: bool = False) -> dict:
+def run(today: dt.date | None = None, retrain: bool = False, light: bool = False) -> dict:
     today = today or dt.date.today()
+    this = today.year if today.month >= 11 else today.year - 1
+    if light:
+        starter.unpack(starter.parts())
     regs = sources.regions()
     stats = features.load_stats(regs)
     ter = terrain.build(regs)
-    features.fetch_history(stats, today)
-    sources.fetch_bulletin_history(today)
+    features.fetch_history(stats, today, first=this if light else sources.FIRST_WINTER)
+    if not light:
+        sources.fetch_bulletin_history(today)
+    if light and not train.MODEL.exists():
+        raise SystemExit("no trained model in data/starter: run python -m lawine.starter on a machine that has one")
     if retrain or not train.MODEL.exists():
         train.main(today)
     model = pickle.loads(train.MODEL.read_bytes())["model"]
@@ -126,7 +137,6 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
 
     pts = {r: (s["lat"], s["lon"], s["ref_m"]) for r, s in stats.items()}
     fc = sources.weather_forecast(pts)
-    this = today.year if today.month >= 11 else today.year - 1
     hist_path = sources.CACHE / "weather" / f"hist-{this}.json"
     hist = json.loads(hist_path.read_text()) if hist_path.exists() else {}
 
@@ -145,6 +155,8 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
     sim0 = features.NAMES.index(snowsim.NAMES[0])
     region_out, fields, levels_by_region = [], {}, {}
     rated = rated_regions(bulletins)
+    if not rated:
+        raise NoBulletins("no warning service has published a bulletin in the last days (out of season?)")
     for f in regs:
         rid = f["properties"]["id"]
         st = stats[rid]
@@ -266,5 +278,9 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
 
 
 if __name__ == "__main__":
-    o = run(retrain="--train" in sys.argv)
+    try:
+        o = run(retrain="--train" in sys.argv, light="--light" in sys.argv)
+    except NoBulletins as e:
+        print(f"nothing written: {e}")
+        sys.exit(0)
     print(f"{len(o['regions'])} regions, {len(o['pistes'])} pistes, {len(o['peaks'])} peaks for {o['dates'][0]}")

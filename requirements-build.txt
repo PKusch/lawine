@@ -1,0 +1,6 @@
+# The saved model only loads safely with the versions it was trained with (Python 3.14).
+numpy==2.5.5
+scikit-learn==1.10.0
+scipy==1.18.1
+pillow==13.0.0
+shapely==2.2.0

@@ -221,14 +221,14 @@ def _drop_if_stale(path, end: dt.date) -> None:
             path.unlink()
 
 
-def fetch_history(stats: dict[str, dict], today: dt.date) -> None:
-    """Daily weather, modelled snow depth and station measurements, every winter since 2022/23."""
+def fetch_history(stats: dict[str, dict], today: dt.date, first: int = sources.FIRST_WINTER) -> None:
+    """Daily weather, modelled snow depth and station measurements, every winter from `first` on."""
     ids = sorted(stats)
     pts = {r: (stats[r]["lat"], stats[r]["lon"], stats[r]["ref_m"]) for r in ids}
     sids = sorted({s["id"] for pick in (nearest_stations, high_stations)
                    for near in pick(stats, sources.stations()).values() for s in near})
     this = today.year if today.month >= 11 else today.year - 1
-    for year in range(sources.FIRST_WINTER, this + 1):
+    for year in range(first, this + 1):
         end = min(dt.date(year + 1, 5, 5), today - dt.timedelta(days=1))
         start = dt.date(year, 10, 15)
         if year == this:                                           # refresh the running winter
