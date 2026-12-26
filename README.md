@@ -40,7 +40,7 @@ that day, with 576 hectares of steep ground above it.
 |---|---|
 | Danger level for today and tomorrow | Official. Not Lawine's work. |
 | Danger level three to four days ahead | Tested on a full unseen winter. Three to four points better than "same as today". |
-| Danger level for the next day | Tested. Only ties "same as today" (86%). |
+| Danger level for the next day | Tested. Less than a point better than "same as today". |
 | Time of day | Built from weather rules. Not yet checked against real avalanche records. |
 | Piste and summit ranking | Built from a height map and the day's picture. Not yet checked against real avalanche records. |
 
@@ -68,7 +68,7 @@ have reached open pistes, but it is rare.
    Lawine shows their level and never changes it.
 2. **A model for the days after.** It starts from the last official level and asks one
    question: will it go down, stay, or go up? It only moves the level when the weather makes
-   a change likely. It learned from 67,749 past official ratings (winter 2022/23 onwards) and
+   a change likely. It learned from 82,821 past official ratings (winter 2022/23 onwards) and
    the weather, measured snow depth and simulated snow layers on those days.
 3. **Hour by hour.** From the hourly forecast it works out fresh snow, wind moving snow onto
    sheltered slopes, rain, thaw, and sun on each slope direction.
@@ -78,22 +78,26 @@ have reached open pistes, but it is rare.
 
 ## How good is the model
 
-Tested on winter 2025/26, which the model never saw (17,554 region-days). "Right" means it
+Tested on winter 2025/26, which the model never saw (19,314 region-days). "Right" means it
 matched the official level. The numbers are in `data/metrics.json`.
 
 | Looking ahead | Model right | "Same as today" right |
 |---|---|---|
-| 1 day | 86% | 86% |
-| 2 days | 77% | 76% |
-| 3 days | 73% | 69% |
-| 4 days | 70% | 66% |
+| 1 day | 86.8% | 86.1% |
+| 2 days | 77.5% | 75.7% |
+| 3 days | 73.0% | 69.5% |
+| 4 days | 70.7% | 66.5% |
 
-Plainly: for the next day the model is no better than the simple guess that the level stays
+Plainly: for the next day the model is barely better than the simple guess that the level stays
 the same. It pulls ahead from the second day and is four points better at four days. It is
 within one level of the official rating almost every time.
 
 It is careful rather than bold. The official level changed on 14% of days, and the model
-caught the new level on only 21% of those.
+caught the new level on only 22% of those.
+
+On 1 August 2026 many warning regions were split and given new codes, 62 of the current ones.
+Their older ratings are filed under the old codes. Lawine now reads those too, which added
+about 15,000 ratings to learn from.
 
 ### What did not help
 
@@ -104,8 +108,8 @@ help was changing the question from "which level?" to "does the level change?".
 
 A fourth input was tried after the Swiss check below: wind, gusts and temperature measured
 at GeoSphere Austria stations at 1,400 m or higher (up to three per region, 11 regions have
-none nearby). With them the next-day score is 86.2%, without them 86.3%, and four days out
-69.6% against 70.3%. The model does not read them. The numbers are under
+none nearby). With them the next-day score is 86.4%, without them 86.7%, and four days out
+70.0% against 70.7%. The model does not read them. The numbers are under
 `tried_and_left_out` in `data/metrics.json`.
 
 The avalanche warning services run their own mountain stations, mostly in Tyrol, and publish
@@ -144,7 +148,7 @@ simulation is not what holds Lawine back.
 
 What the Swiss data does show: with weather **measured at the mountain stations**, the model
 beats "same as yesterday" by more than three points for the next day. In Austria, where
-Lawine uses forecast weather for a grid square, the two are level. Better weather at the
+Lawine uses forecast weather for a grid square, the lead is under one point. Better weather at the
 height where avalanches start looked like the bigger gain. Tried in Austria with GeoSphere
 stations, it made no difference (see "What did not help"). The Swiss stations stand at the
 height where avalanches start and there is one in most regions; most Austrian stations with
