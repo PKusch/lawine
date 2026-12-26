@@ -6,6 +6,8 @@
 
 <p align="center"><em>25 December 2026, after heavy snowfall: level 4 across the main Alpine ridge, and the pistes with the most loaded steep ground above them.</em></p>
 
+**Open the app: [pkusch.github.io/lawine](https://pkusch.github.io/lawine/)**
+
 **Read the official bulletin before you go: [lawinen.at](https://www.lawinen.at).**
 **Lawine adds to it. It does not replace it.**
 
@@ -193,6 +195,16 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 Then open http://127.0.0.1:8791. Run `python -m lawine.build` again each day for a fresh forecast.
+
+The public page does this by itself. A job on GitHub rebuilds the forecast every morning and
+again in the late afternoon, when tomorrow's official bulletin is out, from November to May.
+GitHub sometimes starts such jobs hours late. If a build fails, the last page stays up and says
+in red how old it is.
+
+For a quick start without the old winters, use the saved model and map data in `data/starter`
+(needs Python 3.14 and `requirements-build.txt`): `python -m lawine.build --light`. After
+retraining, run `python -m lawine.starter` and commit the result, or the public page keeps
+using the old model.
 
 Tests need no network:
 
