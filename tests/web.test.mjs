@@ -30,3 +30,10 @@ test('an old forecast says so, a run-out one says not to use it', () => {
   assert.match(Lib.staleNote(dates, '2026-12-26'), /made yesterday/);
   assert.match(Lib.staleNote(dates, '2026-12-30'), /made 5 days ago and has run out/);
 });
+
+test('search finds names typed without umlauts', () => {
+  for (const q of ['Ötztal', 'otztal', 'oetztal', ' ÖTZ ']) assert.ok(Lib.matches(q, null, 'Ötztal'), q);
+  assert.ok(Lib.matches('grosser', 'Großer Pyhrgas'));
+  assert.ok(!Lib.matches('zillertal', 'Ötztal', undefined));
+  assert.ok(Lib.matches('', 'anything'));
+});

@@ -66,13 +66,11 @@ function renderMap() {
 
 function items() {
   const src = state.tab === 'peaks' ? D.peaks : D.pistes;
-  const q = state.q.trim().toLowerCase();
   return src.filter((it) => {
     const r = regionById[it.r];
     if (state.province && r.province !== state.province) return false;
     if (state.tab === 'pistes' && !state.routes && it.route) return false;
-    if (q && !(it.n.toLowerCase().includes(q) || (it.a || '').toLowerCase().includes(q) || r.name.toLowerCase().includes(q))) return false;
-    return true;
+    return Lib.matches(state.q, it.n, it.a, r.name);
   }).sort((a, b) => b.d[state.day].i - a.d[state.day].i || b.ha - a.ha);
 }
 
@@ -84,8 +82,7 @@ function renderList() {
   $('#routes-wrap').hidden = state.tab !== 'pistes';
   if (state.tab === 'about') return renderAbout();
   if (state.tab === 'regions') {
-    const q = state.q.trim().toLowerCase();
-    const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && (!q || r.name.toLowerCase().includes(q)))
+    const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && Lib.matches(state.q, r.name))
       .sort((a, b) => b.days[state.day].level - a.days[state.day].level || Math.max(...b.days[state.day].curve) - Math.max(...a.days[state.day].curve));
     list.innerHTML = rs.map((r, i) => {
       const d = r.days[state.day];

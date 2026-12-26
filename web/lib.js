@@ -33,5 +33,17 @@ const Lib = {
     if (todayIso > dates[dates.length - 1]) return `This forecast was made ${made} and has run out. Do not use it. Read the official bulletin.`;
     return `This forecast was made ${made}. Newer official levels may differ from what you see here.`;
   },
+
+  /* Lower case without accents, so "otztal" and "oetztal" both find "Ötztal". */
+  plain(s) {
+    return String(s ?? '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  },
+
+  matches(query, ...texts) {
+    const q = Lib.plain(query).trim();
+    if (!q) return true;
+    const spelled = (t) => Lib.plain(String(t ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue'));
+    return texts.some((t) => Lib.plain(t).includes(q) || spelled(t).includes(q));
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
