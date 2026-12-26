@@ -91,7 +91,7 @@ function renderList() {
       const d = r.days[state.day];
       return `<li data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
-        <div class="when">Most critical <b>${win(d.window)}</b></div></div>
+        <div class="when">Most critical <b>${win(d.window)}</b>${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
         <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
     }).join('') || '<li class="empty">Nothing matches.</li>';
     return;
@@ -166,6 +166,7 @@ function renderDetail() {
     <div class="week">${week}</div>${scope}${text}
     <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. ${esc(d.why[0].toUpperCase() + d.why.slice(1))}.</p>
+    ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
     <div class="charts"><figure><figcaption>${isRegion ? 'Region' : 'Region'} through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}</figure>

@@ -451,3 +451,27 @@ def test_only_regions_a_service_has_rated_lately_get_a_level():
     day = dt.date(2026, 12, 26)
     assert build.rated_regions({day: {"AT-07-01": {}}, day - dt.timedelta(days=2): {"AT-06-14-01": {}}}) == \
         {"AT-07-01", "AT-06-14-01"}
+
+
+def _split_day():
+    """Typical spring bulletin: low in the morning, considerable from wet snow in the afternoon."""
+    both = {"lower": None, "upper": None}
+    return {"level": 3, "ratings": [dict(both, level=1, period="earlier"), dict(both, level=3, period="later")],
+            "problems": [dict(both, type="wet_snow", aspects=[], level=3, period="later")]}
+
+
+def test_a_morning_and_afternoon_rating_is_followed_half_by_half():
+    assert build.half_levels(_split_day()) == [1, 3]
+    sub = {k: np.full((24, 5, 8), 0.5) for k in ("new_snow", "wind_slab", "wet_snow")}
+    field = build.day_field(sub, _split_day(), np.zeros((5, 8)), 3, 2200)
+    assert field.shape == (24, 5, 8)
+    assert field[13].min() > 3 * field[9].max()            # the afternoon carries the danger
+    assert physics.window(field.mean(axis=(1, 2)), list(range(24))) == (12, 24)
+
+
+def test_an_all_day_rating_has_no_halves_and_a_steady_day_stays_flat():
+    rec = {"level": 3, "ratings": [{"level": 3, "lower": None, "upper": None, "period": "all_day"}], "problems": []}
+    assert build.half_levels(rec) is None and build.half_levels(None) is None
+    sub = {k: np.full((24, 5, 8), 0.5) for k in ("new_snow", "wind_slab", "wet_snow")}
+    field = build.day_field(sub, rec, np.zeros((5, 8)), 3, 2200)
+    assert np.ptp(field) < 1e-9

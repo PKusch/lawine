@@ -32,6 +32,22 @@ def merged_daily(hist: dict | None, fc: dict) -> dict:
     return {k: [hist[k][i] for i in keep] + list(fc[k]) for k in fc}
 
 
+HALVES = {"earlier": slice(0, 12), "later": slice(12, 24)}       # morning and afternoon
+
+
+def in_half(items: list[dict], half: str) -> list[dict]:
+    """Ratings or problems that count in this half of the day."""
+    return [x for x in items if x.get("period", "all_day") in ("all_day", half)]
+
+
+def half_levels(official: dict | None) -> list[int] | None:
+    """[morning, afternoon] level when the bulletin gives two different ones, else None."""
+    if not official:
+        return None
+    am, pm = (max((r["level"] for r in in_half(official["ratings"], h)), default=0) for h in HALVES)
+    return [am, pm] if am and pm and am != pm else None
+
+
 def band_levels(level: int, official: dict | None, ref_m: float) -> np.ndarray:
     """Danger level per height band."""
     out = np.full(len(terrain.BANDS), float(level))
@@ -47,6 +63,24 @@ def band_levels(level: int, official: dict | None, ref_m: float) -> np.ndarray:
         low = np.array(terrain.BANDS) < ref_m - 500
         out[low] = np.maximum(1, out[low] - 1)
     return out
+
+
+def day_field(sub: dict, official: dict | None, old: np.ndarray, level: int, ref_m: float) -> np.ndarray:
+    """Danger per hour, height band and direction. A bulletin that rates the morning and the
+    afternoon differently is followed half by half."""
+    def weighted(rec, hours):
+        part = {k: v[hours] for k, v in sub.items()}
+        bl = band_levels(rec["level"] if rec else level, rec, ref_m)
+        return physics.combine(part, rec, old) * np.array([LEVEL_WEIGHT[int(v)] for v in bl])[None, :, None]
+
+    if not official or len(sub["new_snow"]) != 24:
+        return weighted(official, slice(None))
+    out = []
+    for half, hours in HALVES.items():
+        ratings = in_half(official["ratings"], half) or official["ratings"]
+        out.append(weighted(dict(official, ratings=ratings, level=max(r["level"] for r in ratings),
+                                 problems=in_half(official["problems"], half)), hours))
+    return np.concatenate(out)
 
 
 def rated_regions(bulletins: dict) -> set[str]:
@@ -133,7 +167,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
         old = physics.problem_mask(last_official["problems"], ("persistent_weak_layers", "gliding_snow")) \
             if last_official else np.zeros((len(terrain.BANDS), 8))
 
-        days_out, lv_bands = [], []
+        days_out = []
         for k, d in enumerate(dates):
             official = bulletins.get(d, {}).get(rid)
             before = bulletins.get(d - dt.timedelta(days=1), {}).get(rid)
@@ -154,13 +188,9 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
             hi = h["bands_present"] & (np.array(terrain.BANDS) >= st["ref_m"] - 750)   # where avalanches start
             if not hi.any():
                 hi = h["bands_present"]
-            total = physics.combine(sub, official, old_k)                     # 24 x band x aspect
-            bl = band_levels(level, official, st["ref_m"])
-            weight = np.array([LEVEL_WEIGHT[int(v)] for v in bl])
-            field = total * weight[None, :, None]
+            field = day_field(sub, official, old_k, level, st["ref_m"])       # hour x band x aspect
             field[:, ~h["bands_present"], :] = 0
             fields[(rid, k)] = field
-            lv_bands.append(bl)
 
             curve = field[:, hi, :].mean(axis=(1, 2))
             parts = {key: float(sub[key][:, hi, :].mean(axis=2).max()) for key in sub}
@@ -171,6 +201,7 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
             band = field[peak_h].max(axis=1)
             days_out.append({
                 "level": level, "source": "official" if official else "model", "model_level": m_level,
+                "halves": half_levels(official),
                 "probs": [round(float(v), 2) for v in p],
                 "curve": [round(float(v), 2) for v in curve],
                 "window": physics.window(curve, HOURS), "main": main, "why": why,

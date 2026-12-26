@@ -17,7 +17,7 @@ Lawine starts there and adds three things the bulletin does not give:
 | | Official bulletin | Lawine adds |
 |---|---|---|
 | **Where** | A warning region, such as "Stubai Alps Central" | The named pistes and summits inside it, ranked by how much loaded steep ground sits above them |
-| **When** | One rating per day | The hours of the day when it is most critical |
+| **When** | One rating per day, sometimes one for the morning and one for the afternoon | The hours of the day when it is most critical |
 | **How far ahead** | Today and tomorrow | Three more days |
 
 An example from 25 December 2026: the bulletin says level 4 in the central Stubai Alps.
