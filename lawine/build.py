@@ -17,6 +17,7 @@ from shapely.geometry import mapping, shape
 from . import features, physics, snowsim, sources, terrain, train
 
 WEB = sources.ROOT / "web" / "data"
+ACCIDENTS = sources.ROOT / "data" / "accident_check.json"
 DAYS = 5
 LEVEL_WEIGHT = {1: 0.25, 2: 0.5, 3: 1.0, 4: 2.0, 5: 4.0}   # danger roughly doubles per level
 LEVEL_NAME = {1: "low", 2: "moderate", 3: "considerable", 4: "high", 5: "very high"}
@@ -256,7 +257,8 @@ def run(today: dt.date | None = None, retrain: bool = False) -> dict:
 
     out = {"generated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
            "dates": [str(d) for d in dates], "bands": terrain.BANDS, "aspects": terrain.ASPECTS,
-           "level_names": LEVEL_NAME, "regions": region_out, "pistes": pistes, "peaks": peaks, "metrics": metrics}
+           "level_names": LEVEL_NAME, "regions": region_out, "pistes": pistes, "peaks": peaks, "metrics": metrics,
+           "accidents": json.loads(ACCIDENTS.read_text()) if ACCIDENTS.exists() else None}
     WEB.mkdir(parents=True, exist_ok=True)
     (WEB / "forecast.json").write_text(json.dumps(out, separators=(",", ":")))
     (WEB / "regions.geojson").write_text(json.dumps(geo, separators=(",", ":")))

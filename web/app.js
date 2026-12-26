@@ -166,13 +166,23 @@ function renderDetail() {
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
-    <div class="charts"><figure><figcaption>${isRegion ? 'Region' : 'Region'} through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}</figure>
+    <div class="charts"><figure><figcaption>${isRegion ? 'Region' : 'Region'} through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
     <p class="sub">Heights most affected: ${bands.join(', ') || 'no clear band'}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>`;
 }
 
 function pct(v) { return (v * 100).toFixed(0) + '%'; }
+
+function accidentText(a) {
+  if (!a) return '';
+  const row = (name, s) => `<tr><td>${name}</td><td>${pct(s.score)}</td><td>${pct(s.low)} to ${pct(s.high)}</td><td>${s.n}</td></tr>`;
+  return `<h2>Does it match real accidents?</h2>
+    <p>Checked on accidents recorded at lawis.at from ${esc(a.from)} to ${esc(a.to)}. 50% is a coin toss, 100% is perfect.</p>
+    <table><tr><th>Did Lawine mark it as worse than for other accidents?</th><th>Score</th><th>Range</th><th>Accidents</th></tr>
+      ${row('The slope that slid', a.slope.app)}${row('The hour it happened', a.hour.app)}</table>
+    <p>The slope picture is a little better than chance. <b>The time of day is not. Do not plan around the hours shown here.</b></p>`;
+}
 
 function renderAbout() {
   const m = D.metrics, nd = m.next_day;
@@ -205,6 +215,7 @@ function renderAbout() {
     <table><tr><th>Looking ahead</th><th>Model</th><th>Same as today</th><th>Model too low</th></tr>${lead}</table>
     <p class="sub">The look-ahead test used the weather forecast issued close to each day, so real four-day forecasts will do somewhat worse than this table.</p>
     <p class="sub">Measured snow depth from ${'GeoSphere Austria'} stations, the weather model's snow depth and the snow-layer simulation were each tested by leaving them out. None of them changed the score by more than a fraction of a point. Wind and temperature measured at high stations were tried too and made no difference (${pct(m.tried_and_left_out['station wind and temperature'].with.exact)} with, ${pct(m.tried_and_left_out['station wind and temperature'].without.exact)} without), so the model does not use them.</p>
+    ${accidentText(D.accidents)}
     <h2>What it cannot do</h2>
     <ul>
       <li>It cannot see inside the snow. Weak layers buried weeks ago are only known from the official bulletin; the outlook carries them forward.</li>
@@ -213,7 +224,7 @@ function renderAbout() {
       <li>An exposure number is a ranking, not the chance of an avalanche.</li>
     </ul>
     <h2>Sources</h2>
-    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
+    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Accidents: lawis.at. Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
 }
 
 function select(it) {
