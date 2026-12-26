@@ -167,7 +167,7 @@ Institute for Snow and Avalanche Research SLF.
 ## Run it
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install numpy scikit-learn pillow shapely pytest
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m lawine.build --train    # first run: downloads data and trains, takes a while
 .venv/bin/python -m http.server 8791 --bind 127.0.0.1 --directory web
 ```
@@ -178,6 +178,7 @@ Tests need no network:
 
 ```bash
 .venv/bin/python -m pytest -q tests
+node --test tests/web.test.mjs
 ```
 
 ## Sources
