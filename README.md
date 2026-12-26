@@ -198,8 +198,9 @@ Then open http://127.0.0.1:8791. Run `python -m lawine.build` again each day for
 
 The public page does this by itself. A job on GitHub rebuilds the forecast every morning and
 again in the late afternoon, when tomorrow's official bulletin is out, from November to May.
-GitHub sometimes starts such jobs hours late. If a build fails, the last page stays up and says
-in red how old it is.
+GitHub sometimes starts such jobs hours late, and the free weather service sometimes refuses
+requests, so each build is tried again for three more hours. If all fail, the last page stays up
+and says in red how old it is once the day is over.
 
 For a quick start without the old winters, use the saved model and map data in `data/starter`
 (needs Python 3.14 and `requirements-build.txt`): `python -m lawine.build --light`. After

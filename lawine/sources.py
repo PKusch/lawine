@@ -33,6 +33,7 @@ FIRST_WINTER = 2022  # region outlines changed on 2022-10-01
 
 def http(url: str, data: bytes | None = None, timeout: int = 180, tries: int = 4) -> bytes | None:
     """GET/POST with retries. Returns None on 404."""
+    why = ""
     for attempt in range(tries):
         req = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
         try:
@@ -41,11 +42,13 @@ def http(url: str, data: bytes | None = None, timeout: int = 180, tries: int = 4
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
+            why = f"{e.code} {e.read(300).decode(errors='replace')}"
             wait = 65 if e.code == 429 else 5 * (attempt + 1)
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            why = str(e)
             wait = 5 * (attempt + 1)
         if attempt == tries - 1:
-            raise RuntimeError(f"could not fetch {url[:120]}")
+            raise RuntimeError(f"could not fetch {url[:120]}: {why}")
         time.sleep(wait)
     return None
 

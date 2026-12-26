@@ -1,11 +1,13 @@
 name: Build forecast and publish
 
 # Morning: a fresh forecast for the day. Late afternoon: tomorrow's official bulletin is out by then.
-# If a build fails, the last published page stays up and tells readers how old it is.
+# The free weather service limits calls per address, and GitHub machines share addresses, so a run can be
+# refused. The later starts try again and stop at once when a fresh page is already up.
+# If all of them fail, the last published page stays up and tells readers how old it is.
 on:
   schedule:
-    - cron: "50 4 * 1-5,11,12 *"
-    - cron: "50 16 * 1-5,11,12 *"
+    - cron: "50 4-7 * 1-5,11,12 *"
+    - cron: "50 16-19 * 1-5,11,12 *"
   push:
     branches: [main]
     paths: ["web/**", "lawine/**", "data/starter/**", "data/*.json", "requirements-build.txt", ".github/workflows/publish.yml"]
@@ -28,25 +30,47 @@ jobs:
       TZ: Europe/Vienna
     steps:
       - uses: actions/checkout@v4
+      - name: Is a page from the last five hours already up?
+        id: live
+        if: github.event_name == 'schedule'
+        run: |
+          curl -sf --compressed --max-time 60 https://pkusch.github.io/lawine/data/forecast.json -o /tmp/live.json || exit 0
+          python3 -c "
+          import datetime as dt, json
+          made = dt.datetime.fromisoformat(json.load(open('/tmp/live.json'))['generated'])
+          age = (dt.datetime.now(dt.timezone.utc) - made).total_seconds() / 3600
+          print('fresh=yes' if age < 5 else 'fresh=no')" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
+        if: steps.live.outputs.fresh != 'yes'
         with:
           python-version: "3.14"
           cache: pip
           cache-dependency-path: requirements-build.txt
       - run: pip install -r requirements-build.txt
+        if: steps.live.outputs.fresh != 'yes'
       - name: Keep this winter's weather between runs, so only new days are downloaded
-        uses: actions/cache@v4
+        if: steps.live.outputs.fresh != 'yes'
+        uses: actions/cache/restore@v4
         with:
           path: |
             data/cache/weather
             data/cache/stations
-          key: weather-${{ github.run_id }}
+          key: weather-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: weather-
       - name: Build the forecast
+        if: steps.live.outputs.fresh != 'yes'
         run: python -m lawine.build --light
+      - name: Save the weather, also when the build was refused half way
+        if: always() && steps.live.outputs.fresh != 'yes'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/cache/weather
+            data/cache/stations
+          key: weather-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Only publish when there is a forecast
         id: check
-        run: if [ -s web/data/forecast.json ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else echo "No bulletins, nothing to publish."; fi
+        run: if [ -s web/data/forecast.json ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else echo "Nothing new to publish."; fi
       - uses: actions/upload-pages-artifact@v3
         if: steps.check.outputs.ready == 'yes'
         with:
