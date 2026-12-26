@@ -151,7 +151,36 @@ def parse_bulletin(doc: dict) -> dict[str, dict]:
     return out
 
 
+def split_regions() -> dict[str, str]:
+    """{new code: old code} for warning regions that were split and renamed, such as AT-03-01 into
+    AT-03-01-01 and AT-03-01-02 on 1 August 2026."""
+    ended = set()
+    for p in PROVINCES:
+        path = CACHE / "regions" / f"{p}.json"
+        if path.exists():
+            ended |= {f["properties"]["id"] for f in json.loads(path.read_bytes())["features"]
+                      if f["properties"].get("end_date")}
+    return {f["properties"]["id"]: f["properties"]["id"].rsplit("-", 1)[0] for f in regions()
+            if f["properties"]["id"].rsplit("-", 1)[0] in ended}
+
+
+def inherit(recs: dict[str, dict], parents: dict[str, str]) -> dict[str, dict]:
+    """Give each part of a split region the rating of the old, larger region on days before the split.
+    Once any part has a rating of its own, the parts without one stay unrated."""
+    split_now = {parents[r] for r in recs if r in parents}
+    for new, old in parents.items():
+        if new not in recs and old in recs and old not in split_now:
+            recs[new] = recs[old]
+    return recs
+
+
+_PARENTS: dict[str, str] | None = None
+
+
 def day_bulletins(day: dt.date, today: dt.date | None = None) -> dict[str, dict]:
+    global _PARENTS
+    if _PARENTS is None:
+        _PARENTS = split_regions()
     out: dict[str, dict] = {}
     for p in PROVINCES:
         doc = bulletin(p, day, today)
@@ -159,7 +188,7 @@ def day_bulletins(day: dt.date, today: dt.date | None = None) -> dict[str, dict]
             for rid, rec in parse_bulletin(doc).items():
                 if rid.startswith(p):
                     out[rid] = rec
-    return out
+    return inherit(out, _PARENTS)
 
 
 # ------------------------------------------------------------------ regions

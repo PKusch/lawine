@@ -436,3 +436,12 @@ def test_archive_station_list_grows_and_stays_sorted(tmp_path, monkeypatch):
     archive.update_places({"a": ["a", "Alpha", "", "LWD", 12.0, 47.5, None]})
     lines = (tmp_path / "stations.csv").read_text().splitlines()
     assert lines == ["id,name,region,operator,lon,lat,alt", "a,Alpha,,LWD,12.0,47.5,", "b,Beta,AT-07-01,LWD,11.0,47.0,2000.0"]
+
+
+def test_parts_of_a_split_region_inherit_its_old_rating_only_before_the_split():
+    parents = {"AT-03-01-01": "AT-03-01", "AT-03-01-02": "AT-03-01"}
+    old = {"level": 2}
+    before = sources.inherit({"AT-03-01": old}, parents)
+    assert before["AT-03-01-01"] is old and before["AT-03-01-02"] is old
+    after = sources.inherit({"AT-03-01-01": {"level": 3}, "AT-03-01": old}, parents)
+    assert "AT-03-01-02" not in after and after["AT-03-01-01"]["level"] == 3
