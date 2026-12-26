@@ -1,0 +1,32 @@
+/* Run with: node --test tests/web.test.mjs */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const Lib = createRequire(import.meta.url)('../web/lib.js');
+const dates = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'];
+
+test('day names follow the real date, not the position in the list', () => {
+  assert.equal(Lib.dayName('2026-12-25', '2026-12-25'), 'Today');
+  assert.equal(Lib.dayName('2026-12-25', '2026-12-26'), 'Yesterday');
+  assert.equal(Lib.dayName('2026-12-26', '2026-12-26'), 'Today');
+  assert.equal(Lib.dayName('2026-12-27', '2026-12-26'), 'Tomorrow');
+  assert.equal(Lib.dayName('2026-12-29', '2026-12-26'), 'Tue');
+});
+
+test('the date is the one in Austria', () => {
+  assert.equal(Lib.todayInAustria(new Date('2026-12-25T23:30:00Z')), '2026-12-26');
+  assert.equal(Lib.todayInAustria(new Date('2026-12-25T22:30:00Z')), '2026-12-25');
+});
+
+test('the page opens on today, or on the last day it has', () => {
+  assert.equal(Lib.startDay(dates, '2026-12-26'), 1);
+  assert.equal(Lib.startDay(dates, '2027-01-10'), 4);
+  assert.equal(Lib.startDay(dates, '2026-12-24'), 0);
+});
+
+test('an old forecast says so, a run-out one says not to use it', () => {
+  assert.equal(Lib.staleNote(dates, '2026-12-25'), '');
+  assert.match(Lib.staleNote(dates, '2026-12-26'), /made yesterday/);
+  assert.match(Lib.staleNote(dates, '2026-12-30'), /made 5 days ago and has run out/);
+});

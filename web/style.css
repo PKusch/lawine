@@ -16,6 +16,7 @@ h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
 #days button small { display: block; color: var(--soft); font-size: 11px; }
 #days button.on { border-color: var(--ink); background: var(--ink); color: #fff; }
 #days button.on small { color: #c9d2db; }
+.stale { background: #7a0014; color: #fff; padding: 8px 18px; font-size: 14px; font-weight: 600; }
 .notice { background: #fff8e1; border-bottom: 1px solid #ecd98a; padding: 8px 18px; font-size: 13px; }
 .notice a { color: var(--accent); margin-left: 6px; white-space: nowrap; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 440px; }

@@ -1,0 +1,37 @@
+/* Small helpers with no page access, so they can be tested on their own (tests/web.test.mjs). */
+const Lib = {
+  /* Today's date in Austria, as YYYY-MM-DD, wherever the reader is. */
+  todayInAustria(now = new Date()) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  },
+
+  daysBetween(fromIso, toIso) {
+    return Math.round((Date.parse(toIso + 'T00:00:00Z') - Date.parse(fromIso + 'T00:00:00Z')) / 86400000);
+  },
+
+  /* "Today", "Tomorrow", "Yesterday" or the weekday, judged by the real date and not by position in the list. */
+  dayName(iso, todayIso) {
+    const k = Lib.daysBetween(todayIso, iso);
+    if (k === 0) return 'Today';
+    if (k === 1) return 'Tomorrow';
+    if (k === -1) return 'Yesterday';
+    return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
+  },
+
+  /* Which day to open on: today if the forecast covers it, else the last day it has. */
+  startDay(dates, todayIso) {
+    const i = dates.indexOf(todayIso);
+    if (i >= 0) return i;
+    return todayIso > dates[dates.length - 1] ? dates.length - 1 : 0;
+  },
+
+  /* A warning when the forecast was not made today. Empty when it is fresh. */
+  staleNote(dates, todayIso) {
+    const age = Lib.daysBetween(dates[0], todayIso);
+    if (age <= 0) return '';
+    const made = age === 1 ? 'yesterday' : `${age} days ago`;
+    if (todayIso > dates[dates.length - 1]) return `This forecast was made ${made} and has run out. Do not use it. Read the official bulletin.`;
+    return `This forecast was made ${made}. Newer official levels may differ from what you see here.`;
+  },
+};
+if (typeof module !== 'undefined') module.exports = Lib;

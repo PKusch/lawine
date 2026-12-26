@@ -6,6 +6,7 @@ const PROBLEM = {
   no_distinct_avalanche_problem: 'no single problem', favourable_situation: 'favourable',
 };
 const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null };
+let TODAY = Lib.todayInAustria();
 let D, map, regionLayer, markerLayer, regionById = {};
 
 const $ = (s) => document.querySelector(s);
@@ -14,11 +15,10 @@ const hh = (h) => String(h).padStart(2, '0') + ':00';
 const win = (w) => (w ? `${hh(w[0])} to ${hh(w[1] % 24 === 0 ? 24 : w[1])}` : 'all day');
 const chip = (l) => `<span class="chip l${l}" title="danger level ${l} of 5: ${esc(D.level_names[l])}">${l}</span>`;
 
-function dayLabel(iso, i) {
+function dayLabel(iso) {
   const d = new Date(iso + 'T12:00:00');
-  const wd = d.toLocaleDateString('en-GB', { weekday: 'short' });
   const dm = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : wd) + ', ' + dm;
+  return Lib.dayName(iso, TODAY) + ', ' + dm;
 }
 
 function daySource(i) {
@@ -30,7 +30,7 @@ function daySource(i) {
 
 function renderDays() {
   $('#days').innerHTML = D.dates.map((d, i) =>
-    `<button data-day="${i}" class="${i === state.day ? 'on' : ''}">${dayLabel(d, i)}<small>${daySource(i)}</small></button>`).join('');
+    `<button data-day="${i}" class="${i === state.day ? 'on' : ''}">${dayLabel(d)}<small>${daySource(i)}</small></button>`).join('');
 }
 
 function regionStyle(f) {
@@ -144,7 +144,7 @@ function renderDetail() {
   const sub = isRegion ? `${r.province} · warning region up to ${r.max_m} m`
     : it.ele ? `${it.ele} m · ${r.name}, ${r.province}`
       : `${it.a ? it.a + ' · ' : ''}${r.name} · ${it.top} to ${it.bot} m · ${(it.len / 1000).toFixed(1)} km`;
-  const week = r.days.map((x, i) => `<div class="${x.source}">${chip(x.level)}${dayLabel(D.dates[i], i).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</div>`).join('');
+  const week = r.days.map((x, i) => `<div class="${x.source}">${chip(x.level)}${dayLabel(D.dates[i]).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</div>`).join('');
   const bands = D.bands.map((b, i) => (d.bands[i] >= 0.6 ? `${b - 250} to ${b + 250} m` : null)).filter(Boolean);
   const official = d.source === 'official';
   let text = '';
@@ -229,6 +229,10 @@ function renderAll() { renderDays(); renderMap(); renderList(); renderDetail(); 
 async function start() {
   const [fc, geo] = await Promise.all([fetch('data/forecast.json').then((r) => r.json()), fetch('data/regions.geojson').then((r) => r.json())]);
   D = fc;
+  state.day = Lib.startDay(D.dates, TODAY);
+  const stale = Lib.staleNote(D.dates, TODAY);
+  $('#stale').hidden = !stale;
+  $('#stale').textContent = stale;
   D.regions.forEach((r) => { regionById[r.id] = r; r.r = r.id; });
   map = L.map('map', { zoomSnap: 0.5 }).setView([47.3, 12.6], 7.5);
   L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 16, opacity: 0.75,
