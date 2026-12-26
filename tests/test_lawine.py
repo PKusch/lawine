@@ -519,3 +519,26 @@ def test_starter_files_fill_gaps_but_never_replace_newer_work(tmp_path):
 def test_the_repo_carries_every_starter_file_the_daily_job_needs():
     from lawine import starter
     assert all((starter.FOLDER / name).stat().st_size > 1000 for name in starter.parts())
+
+
+def test_the_running_winter_gets_only_its_missing_days(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(sources, "CACHE", tmp_path)
+    (tmp_path / "weather").mkdir()
+    file = tmp_path / "weather" / "hist-2026.json"
+    days = [f"2026-12-{d:02d}" for d in range(1, 11)]
+    file.write_text(json.dumps({"A": {"time": days, "v": list(range(10))}}))
+    asked = []
+
+    def fetch(key, wanted, start, end):
+        asked.append((str(start), str(end)))
+        t = [str(start + dt.timedelta(days=k)) for k in range((end - start).days + 1)]
+        return {"A": {"time": t, "v": [100] * len(t)}}
+
+    features._top_up("weather/hist", fetch, ["A"], 2026, dt.date(2026, 12, 12))
+    out = json.loads(file.read_text())["A"]
+    assert asked == [("2026-12-08", "2026-12-12")]
+    assert out["time"] == [f"2026-12-{d:02d}" for d in range(1, 13)]
+    assert out["v"] == list(range(7)) + [100] * 5
+    features._top_up("weather/hist", fetch, ["A"], 2026, dt.date(2026, 12, 12))
+    assert len(asked) == 1                                 # already up to date: nothing fetched

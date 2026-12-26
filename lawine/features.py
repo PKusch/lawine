@@ -213,12 +213,26 @@ def load_stats(regions: list[dict]) -> dict[str, dict]:
     return out
 
 
-def _drop_if_stale(path, end: dt.date) -> None:
-    if path.exists():
-        have = json.loads(path.read_text())
-        last = next(iter(have.values()))["time"][-1] if have else ""
-        if last < str(end):
-            path.unlink()
+def join_series(old: dict, new: dict) -> dict:
+    """Old days up to where the new ones start, then the new ones."""
+    keep = [i for i, t in enumerate(old["time"]) if t < new["time"][0]]
+    return {k: [old[k][i] for i in keep] + list(new[k]) for k in new}
+
+
+def _top_up(prefix: str, fetch, wanted, year: int, end: dt.date) -> None:
+    """Add the missing days to the running winter's file instead of downloading it all again.
+    The last three days are fetched afresh, since late readings can still change them."""
+    path, tail = (sources.CACHE / f"{prefix}-{k}.json" for k in (year, "tail"))
+    have = json.loads(path.read_text()) if path.exists() else {}
+    if not have:
+        return
+    last = min(v["time"][-1] for v in have.values())
+    if last >= str(end):
+        return
+    tail.unlink(missing_ok=True)
+    new = fetch("tail", wanted, dt.date.fromisoformat(last) - dt.timedelta(days=2), end)
+    path.write_text(json.dumps({k: join_series(v, new[k]) for k, v in have.items() if k in new}))
+    tail.unlink(missing_ok=True)
 
 
 def fetch_history(stats: dict[str, dict], today: dt.date, first: int = sources.FIRST_WINTER) -> None:
@@ -231,9 +245,10 @@ def fetch_history(stats: dict[str, dict], today: dt.date, first: int = sources.F
     for year in range(first, this + 1):
         end = min(dt.date(year + 1, 5, 5), today - dt.timedelta(days=1))
         start = dt.date(year, 10, 15)
-        if year == this:                                           # refresh the running winter
-            for name in (f"weather/hist-{year}.json", f"weather/snow-{year}.json", f"stations/hist2-{year}.json"):
-                _drop_if_stale(sources.CACHE / name, end)
+        if year == this:
+            _top_up("weather/hist", sources.weather_history, pts, year, end)
+            _top_up("weather/snow", sources.snow_history, pts, year, end)
+            _top_up("stations/hist2", sources.station_history, sids, year, end)
         sources.weather_history(str(year), pts, start, end)
         sources.snow_history(str(year), pts, start, end)
         sources.station_history(str(year), sids, start, end)
