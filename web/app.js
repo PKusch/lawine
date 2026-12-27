@@ -245,6 +245,8 @@ function select(it) {
   state.sel = it;
   if (it && it.lat) map.flyTo([it.lat, it.lon], Math.max(map.getZoom(), it.d ? 12 : 10), { duration: 0.6 });
   renderAll();
+  const box = $('#detail').getBoundingClientRect();                 // on a phone the panel can open off screen
+  if (it && (box.top < 0 || box.top > innerHeight - 120)) $('#detail').scrollIntoView({ block: 'start' });
 }
 
 function writeAddress() {
