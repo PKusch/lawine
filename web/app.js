@@ -5,6 +5,14 @@ const PROBLEM = {
   persistent_weak_layers: 'weak old snow', gliding_snow: 'gliding snow', cornices: 'cornices',
   no_distinct_avalanche_problem: 'no single problem', favourable_situation: 'favourable',
 };
+/* What each level means, in our own words after the European Avalanche Danger Scale (avalanches.org). */
+const MEANING = {
+  1: 'The snow holds together well on most slopes. Setting off an avalanche usually takes a heavy load, such as a group close together, in a few very steep places.',
+  2: 'On some steep slopes the snow holds together only moderately well. It mostly takes a heavy load, such as a group close together, to set off an avalanche.',
+  3: 'On many steep slopes the snow is weakly bonded. One careful skier can be enough to set off an avalanche.',
+  4: 'On most steep slopes the snow is weakly bonded. One careful skier is likely to set off an avalanche, and large ones can come down by themselves.',
+  5: 'The snow is unstable almost everywhere. Very large avalanches come down by themselves and can reach gentler ground.',
+};
 const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null, shown: 150 };
 let TODAY = Lib.todayInAustria();
 let D, map, regionLayer, markerLayer, regionById = {};
@@ -166,6 +174,7 @@ function renderDetail() {
     <div class="week">${week}</div>${scope}${text}
     <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}${Lib.changeText(levelBefore(r), d.level) ? `, ${Lib.changeText(levelBefore(r), d.level).slice(2)} the day before` : ''}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. Weather that day: ${esc(d.why)}.</p>
+    <p class="sub">Level ${d.level} means: ${MEANING[d.level]}</p>
     ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
@@ -202,6 +211,9 @@ function renderAbout() {
       <li><b>Time of day:</b> worked out hour by hour from the forecast: fresh snow, wind moving snow onto sheltered slopes, rain, thaw and sun on each slope direction.</li>
       <li><b>Pistes and mountains:</b> a height map gives the steep ground (30° or more) above each run and around each summit. The exposure number (0 to 100) is high when a lot of that ground faces the directions and heights that are loaded that day.</li>
     </ul>
+    <h2>What the danger levels mean</h2>
+    <ul>${[1, 2, 3, 4, 5].map((l) => `<li>${chip(l)} <b>${esc(D.level_names[l])}:</b> ${MEANING[l]}</li>`).join('')}</ul>
+    <p class="sub">In short, after the <a href="https://www.avalanches.org/education/avalanche-danger-scale-2/" target="_blank" rel="noopener">European Avalanche Danger Scale</a>. Steep means about 30° or more.</p>
     <h2>Does the danger apply on marked pistes?</h2>
     <ul>
       <li><b>Open, marked piste:</b> no. The danger levels describe ground outside marked and open pistes. The lift company checks the slopes above every piste each morning, sets off unstable snow on purpose, and closes the run if it cannot make it safe.</li>
