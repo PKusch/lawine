@@ -9,7 +9,7 @@
 **Open the app: [pkusch.github.io/lawine](https://pkusch.github.io/lawine/)**
 
 **Read the official bulletin before you go: [lawinen.at](https://www.lawinen.at).**
-**Lawine adds to it. It does not replace it.**
+**Lawine adds to it. It does not replace it. In an emergency in Austria call 140 (mountain rescue), or 112.**
 
 ## What is different
 
