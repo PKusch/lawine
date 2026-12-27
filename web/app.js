@@ -142,7 +142,6 @@ function renderDetail() {
     : it.ele ? `${it.ele} m · ${r.name}, ${r.province}`
       : `${it.a ? it.a + ' · ' : ''}${r.name} · ${it.top} to ${it.bot} m · ${(it.len / 1000).toFixed(1)} km`;
   const week = r.days.map((x, i) => `<div class="${x.source}">${chip(x.level)}${dayLabel(D.dates[i]).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</div>`).join('');
-  const bands = D.bands.map((b, i) => (d.bands[i] >= 0.6 ? `${b - 250} to ${b + 250} m` : null)).filter(Boolean);
   const official = d.source === 'official';
   let text = '';
   if (!isRegion) {
@@ -162,14 +161,14 @@ function renderDetail() {
   box.innerHTML = `<button class="close" aria-label="Close">×</button><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div>
     <div class="week">${week}</div>${scope}${text}
     <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
-      Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. ${esc(d.why[0].toUpperCase() + d.why.slice(1))}.</p>
+      Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. Weather that day: ${esc(d.why)}.</p>
     ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
-    <div class="charts"><figure><figcaption>${isRegion ? 'Region' : 'Region'} through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
+    <div class="charts"><figure><figcaption>Region through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
-    <p class="sub">Heights most affected: ${bands.join(', ') || 'no clear band'}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
+    <p class="sub">Heights most affected: ${Lib.bandText(D.bands, d.bands)}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>`;
 }
 
