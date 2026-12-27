@@ -220,14 +220,10 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
             days_out.append({
                 "level": level, "source": "official" if official else "model", "model_level": m_level,
                 "halves": half_levels(official),
-                "probs": [round(float(v), 2) for v in p],
                 "curve": [round(float(v), 2) for v in curve],
                 "window": physics.window(curve, HOURS), "main": main, "why": why,
-                "parts": {key: round(v, 2) for key, v in parts.items()},
                 "aspects": [round(float(v / (asp.max() or 1)), 2) for v in asp],
                 "bands": [round(float(v / (band.max() or 1)), 2) for v in band],
-                "hn24": round(float(h["hn24"][sl][:, hi].max()), 0), "wind": round(float(h["wind"][sl].max()), 0),
-                "tmax": round(float(h["temp"][sl, :].max(axis=0)[min(2, len(terrain.BANDS) - 1)]), 0),
                 "sim": snowsim.describe(F[row[d], sim0:sim0 + len(snowsim.NAMES)]),
                 "highlights": official["highlights"] if official else "",
                 "problems": [{"type": p_["type"], "aspects": p_["aspects"], "lower": p_["lower"], "upper": p_["upper"]}
@@ -236,7 +232,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
         levels_by_region[rid] = [d_["level"] for d_ in days_out]
         prov = f["properties"]["province"]
         region_out.append({"id": rid, "name": names.get(rid, rid), "province": sources.PROVINCES[prov],
-                           "ref_m": st["ref_m"], "max_m": st["max_m"], "lat": st["lat"], "lon": st["lon"],
+                           "max_m": st["max_m"], "lat": st["lat"], "lon": st["lon"],
                            "provider": (last_official or {}).get("provider", ""),
                            "website": (last_official or {}).get("website", ""),
                            "yesterday": level_on(bulletins, today - dt.timedelta(days=1), rid), "days": days_out})
@@ -247,11 +243,11 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
         for k in range(DAYS):
             fld = fields.get((item["region"], k))
             if fld is None or hist_.sum() == 0:
-                out.append({"i": 0, "w": None, "p": 12})
+                out.append({"i": 0, "w": None})
                 continue
             e = (fld * hist_[None, :, :]).sum(axis=(1, 2))                   # per hour
             idx = min(100.0, 100.0 * np.log1p(e.max()) / np.log1p(scale))
-            out.append({"i": int(round(idx)), "w": physics.window(e, HOURS), "p": int(e.argmax())})
+            out.append({"i": int(round(idx)), "w": physics.window(e, HOURS)})
         return out
 
     pistes = []
@@ -260,12 +256,12 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
             continue
         pistes.append({"n": f"Piste {p['name']}" if p["name"].strip().isdigit() else p["name"], "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
                        "top": p["top_m"], "bot": p["bottom_m"], "len": p["length_m"], "ha": p["steep_above_ha"],
-                       "f": p["faces"], "route": p.get("route", False), "d": score(p, 400.0)})
+                       "route": p.get("route", False), "d": score(p, 400.0)})
     peaks = []
     for p in ter["peaks"]:
         if p["region"] not in levels_by_region or not (p["known"] or p["ele_m"] >= 2500):
             continue
-        peaks.append({"n": p["name"], "r": p["region"], "lat": p["lat"], "lon": p["lon"], "ele": p["ele_m"],
+        peaks.append({"n": p["name"], "r": p["region"], "lat": round(p["lat"], 5), "lon": round(p["lon"], 5), "ele": p["ele_m"],
                       "ha": p["steep_ha"], "d": score(p, 800.0)})
 
     geo = {"type": "FeatureCollection", "features": [
