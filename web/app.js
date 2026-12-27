@@ -129,7 +129,7 @@ function curveSvg(curve, w) {
   const x = (h) => 4 + (h / 23) * (W - 8), y = (v) => H - 14 - (v / top) * (H - 22);
   const pts = curve.map((v, h) => `${x(h).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const band = w ? `<rect x="${x(w[0])}" y="4" width="${Math.max(3, x(Math.min(23, w[1])) - x(w[0]))}" height="${H - 18}" fill="#ffe3b0"/>` : '';
-  const ticks = [0, 6, 12, 18, 23].map((h) => `<text x="${x(h)}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#5b6875">${h}</text>`).join('');
+  const ticks = [0, 6, 12, 18, 23].map((h) => `<text x="${x(h)}" y="${H - 2}" font-size="9" text-anchor="${h === 0 ? 'start' : h === 23 ? 'end' : 'middle'}" fill="#5b6875">${h}</text>`).join('');
   const now = state.hour >= 0 ? `<line x1="${x(state.hour)}" x2="${x(state.hour)}" y1="4" y2="${H - 14}" stroke="#0b5cab"/>` : '';
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Exposure through the day">${band}
     <polyline points="${pts}" fill="none" stroke="#16202a" stroke-width="2"/>${now}${ticks}</svg>`;
@@ -185,7 +185,7 @@ function renderDetail() {
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
-    <div class="charts"><figure><figcaption>Region through the day (hours). Shaded: most critical ${win(d.window)}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
+    <div class="charts"><figure><figcaption>Region through the day (hours). ${d.window ? `Shaded: most critical ${win(d.window)}` : 'About the same all day'}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
     <p class="sub">Heights most affected: ${Lib.bandText(D.bands, d.bands)}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>
