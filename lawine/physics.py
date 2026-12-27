@@ -162,7 +162,8 @@ def combine(h: dict, official: dict | None, old_snow: np.ndarray) -> np.ndarray:
 
 
 def window(curve: np.ndarray, hours: list[int]) -> tuple[int, int] | None:
-    """The stretch of the day where the curve is within 15% of its peak. None if it is flat."""
+    """The stretch of the day where the curve is within 15% of its peak.
+    None if the curve is flat, or if that stretch is 18 hours or more: '00:00 to 20:00' helps nobody."""
     if curve.max() <= 0 or (curve.max() - curve.min()) < 0.12 * curve.max():
         return None
     hot = curve >= 0.85 * curve.max()
@@ -172,4 +173,6 @@ def window(curve: np.ndarray, hours: list[int]) -> tuple[int, int] | None:
         a -= 1
     while b < len(curve) - 1 and hot[b + 1]:
         b += 1
+    if b - a + 1 >= 18:
+        return None
     return hours[a], hours[b] + 1

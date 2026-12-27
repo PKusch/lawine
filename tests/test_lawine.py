@@ -568,3 +568,10 @@ def test_the_page_is_rebuilt_on_a_new_day_and_after_the_morning_update():
     assert "another day" in due.reason(_page("2026-12-27T20:00+01:00"), late + dt.timedelta(days=1), set())
     page = _page("2026-12-27T05:20+01:00")
     assert due.reason(page, early, set()) == "" and "morning" in due.reason(page, late, set())
+
+
+def test_a_stretch_that_covers_most_of_the_day_is_called_all_day():
+    long, short = np.full(24, 0.5), np.full(24, 0.5)
+    long[0:20], short[12:16] = 1.0, 1.0
+    assert physics.window(long, list(range(24))) is None
+    assert physics.window(short, list(range(24))) == (12, 16)
