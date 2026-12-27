@@ -120,5 +120,11 @@ const Lib = {
     const h = (Date.parse(generated) - Date.parse(weatherMade)) / 3600000;
     return h >= 3 ? `, weather from ${Math.round(h)} hours earlier` : '';
   },
+
+  /* Straight-line distance in km, good enough within Austria. */
+  km(a, b) {
+    const x = (b.lon - a.lon) * 111.3 * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180), y = (b.lat - a.lat) * 111.3;
+    return Math.hypot(x, y);
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

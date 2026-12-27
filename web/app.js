@@ -13,7 +13,7 @@ const MEANING = {
   4: 'On most steep slopes the snow is weakly bonded. One careful skier is likely to set off an avalanche, and large ones can come down by themselves.',
   5: 'The snow is unstable almost everywhere. Very large avalanches come down by themselves and can reach gentler ground.',
 };
-const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null, shown: 150 };
+const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null, shown: 150, me: null };
 let TODAY = Lib.todayInAustria();
 let D, map, regionLayer, markerLayer, regionById = {};
 
@@ -81,6 +81,7 @@ function items() {
     const r = regionById[it.r];
     if (state.province && r.province !== state.province) return false;
     if (state.tab === 'pistes' && !state.routes && it.route) return false;
+    if (state.me && Lib.km(state.me, it) > 15) return false;
     return Lib.matches(state.q, it.n, it.a, r.name);
   }).sort((a, b) => b.d[state.day].i - a.d[state.day].i || b.ha - a.ha);
 }
@@ -91,6 +92,7 @@ function renderList() {
   list.hidden = state.tab === 'about';
   $('#filters').hidden = state.tab === 'about';
   $('#routes-wrap').hidden = state.tab !== 'pistes';
+  $('#near-wrap').hidden = state.tab !== 'pistes' && state.tab !== 'peaks';
   if (state.tab === 'about') return renderAbout();
   if (state.tab === 'regions') {
     const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && Lib.matches(state.q, r.name))
@@ -243,6 +245,23 @@ function renderAbout() {
     <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Accidents: lawis.at. Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
 }
 
+/* Filter by the reader's own position. It stays in the browser and is never sent or put in a link. */
+function nearMe() {
+  const done = (me, note) => {
+    state.me = me; state.shown = 150;
+    $('#near').textContent = me ? 'Show all of Austria again' : 'Show what is within 15 km of me';
+    $('#near-note').textContent = note;
+    renderAll();
+    if (me) map.flyTo([me.lat, me.lon], 10.5, { duration: 0.6 });
+  };
+  if (state.me) { done(null, ''); return; }
+  if (!navigator.geolocation) { done(null, 'This browser cannot tell where you are.'); return; }
+  $('#near-note').textContent = 'Looking…';
+  navigator.geolocation.getCurrentPosition(
+    (p) => done({ lat: p.coords.latitude, lon: p.coords.longitude }, 'Your position stays on this device.'),
+    () => done(null, 'Your position is not available.'), { timeout: 15000, maximumAge: 300000 });
+}
+
 /* A grey area: say why there is no level instead of doing nothing. */
 function unrated(layer) {
   layer.unbindPopup().bindPopup('No warning service rates this area, so there is no danger level. That does not mean it is safe.').openPopup();
@@ -320,6 +339,7 @@ async function start() {
   });
   $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); showProvince(); });
   $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); });
+  $('#near').addEventListener('click', nearMe);
   $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
   $('#hour').addEventListener('input', (e) => {
     state.hour = +e.target.value; $('#hourlabel').textContent = state.hour < 0 ? 'whole day' : hh(state.hour);

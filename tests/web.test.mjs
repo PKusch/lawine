@@ -88,3 +88,9 @@ test('old weather is named, fresh weather is not', () => {
   assert.equal(Lib.oldWeather('2026-12-27T18:00+01:00', '2026-12-27T08:00+01:00'), ', weather from 10 hours earlier');
   assert.equal(Lib.oldWeather('2026-12-27T18:00+01:00', undefined), '');
 });
+
+test('distances within Austria are right to about one percent', () => {
+  const innsbruck = { lat: 47.2692, lon: 11.4041 }, salzburg = { lat: 47.8095, lon: 13.0550 };
+  assert.ok(Math.abs(Lib.km(innsbruck, salzburg) - 137.8) < 1.5);
+  assert.equal(Lib.km(innsbruck, innsbruck), 0);
+});
