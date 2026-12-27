@@ -266,6 +266,7 @@ async function start() {
   const stale = Lib.staleNote(D.dates, TODAY);
   $('#stale').hidden = !stale;
   $('#stale').textContent = stale;
+  $('#updated').textContent = `· updated ${new Date(D.generated).toLocaleString('en-GB', { timeZone: 'Europe/Vienna', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (Austrian time)`;
   D.regions.forEach((r) => { regionById[r.id] = r; r.r = r.id; });
   readAddress();
   map = L.map('map', { zoomSnap: 0.5 }).setView([47.3, 12.6], 7.5);
