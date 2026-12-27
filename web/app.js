@@ -235,7 +235,7 @@ function select(it) {
 
 function writeAddress() {
   const s = state.sel;
-  history.replaceState(null, '', Lib.toHash({ date: D.dates[state.day], tab: state.tab, region: s && s.r, name: s && s.d ? s.n : null }));
+  history.replaceState(null, '', Lib.toHash({ date: D.dates[state.day], tab: state.tab, region: s && s.r, name: s && s.d ? s.n : null, at: s && s.d ? Lib.spot(s) : null }));
 }
 
 function readAddress() {
@@ -244,7 +244,7 @@ function readAddress() {
   if (D.dates.includes(want.date)) state.day = D.dates.indexOf(want.date);
   if (!want.region) return;
   const from = state.tab === 'peaks' ? D.peaks : D.pistes;
-  state.sel = want.name ? from.find((x) => x.r === want.region && x.n === want.name) || null : regionById[want.region] || null;
+  state.sel = want.name ? Lib.findSpot(from, want) : regionById[want.region] || null;
 }
 
 function renderAll() {

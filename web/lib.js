@@ -47,12 +47,13 @@ const Lib = {
   },
 
   /* The part of the address after #, so a view can be bookmarked or sent to someone. */
-  toHash({ date, tab, region, name }) {
+  toHash({ date, tab, region, name, at }) {
     const p = new URLSearchParams();
     if (date) p.set('day', date);
     if (tab) p.set('tab', tab);
     if (region) p.set('region', region);
     if (name) p.set('name', name);
+    if (at) p.set('at', at);
     return '#' + p.toString();
   },
 
@@ -60,7 +61,16 @@ const Lib = {
     const p = new URLSearchParams(String(hash || '').replace(/^#/, ''));
     const tab = p.get('tab');
     return { date: p.get('day'), tab: ['pistes', 'peaks', 'regions', 'about'].includes(tab) ? tab : null,
-      region: p.get('region'), name: p.get('name') };
+      region: p.get('region'), name: p.get('name'), at: p.get('at') };
+  },
+
+  /* Where a run or summit is, short enough for a link. */
+  spot(it) { return `${it.lat.toFixed(3)},${it.lon.toFixed(3)}`; },
+
+  /* The run or summit a link means. Many share a name in one region, so the place decides. */
+  findSpot(list, want) {
+    const same = list.filter((x) => x.r === want.region && x.n === want.name);
+    return same.find((x) => Lib.spot(x) === want.at) || same[0] || null;
   },
 
   /* One sentence on the steep ground near a run or summit. */

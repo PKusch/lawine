@@ -39,7 +39,7 @@ test('search finds names typed without umlauts', () => {
 });
 
 test('a view survives being turned into a link and back', () => {
-  const view = { date: '2026-12-27', tab: 'peaks', region: 'AT-07-20', name: 'Großer & Kleiner Löffler' };
+  const view = { date: '2026-12-27', tab: 'peaks', region: 'AT-07-20', name: 'Großer & Kleiner Löffler', at: '47.034,11.921' };
   assert.deepEqual(Lib.fromHash(Lib.toHash(view)), view);
   assert.equal(Lib.fromHash('#tab=nonsense').tab, null);
   assert.equal(Lib.fromHash('').region, null);
@@ -50,4 +50,11 @@ test('steep ground is never denied when there is some', () => {
   assert.match(Lib.steepText(0.4, 0, false), /^Less than 1 hectare .* Little of it is loaded/);
   assert.match(Lib.steepText(575.55, 99, false), /^576 hectares of steep ground .* facing it\.$/);
   assert.match(Lib.steepText(1.2, 5, true), /^1 hectare of .* around the summit\.$/);
+});
+
+test('a link opens the right one of two runs with the same name', () => {
+  const runs = [{ r: 'A', n: 'Piste 30', lat: 47.1, lon: 10.1 }, { r: 'A', n: 'Piste 30', lat: 47.2, lon: 10.2 }];
+  assert.equal(Lib.findSpot(runs, { region: 'A', name: 'Piste 30', at: Lib.spot(runs[1]) }), runs[1]);
+  assert.equal(Lib.findSpot(runs, { region: 'A', name: 'Piste 30', at: null }), runs[0]);
+  assert.equal(Lib.findSpot(runs, { region: 'B', name: 'Piste 30', at: null }), null);
 });
