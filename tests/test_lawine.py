@@ -575,3 +575,10 @@ def test_a_stretch_that_covers_most_of_the_day_is_called_all_day():
     long[0:20], short[12:16] = 1.0, 1.0
     assert physics.window(long, list(range(24))) is None
     assert physics.window(short, list(range(24))) == (12, 16)
+
+
+def test_yesterdays_level_is_known_or_left_open():
+    day = dt.date(2026, 12, 26)
+    b = {day: {"AT-07-01": {"level": 4}}}
+    assert build.level_on(b, day, "AT-07-01") == 4
+    assert build.level_on(b, day, "AT-07-02") is None and build.level_on({}, day, "AT-07-01") is None

@@ -74,3 +74,11 @@ test('neighbouring height bands read as one range', () => {
   assert.equal(Lib.bandText(centres, [1, 0.1, 0.1, 0.8, 0.1]), '1000 to 1500 m, 2500 to 3000 m');
   assert.equal(Lib.bandText(centres, [0, 0, 0, 0, 0]), 'no clear band');
 });
+
+test('a change of level is named, no change is silent', () => {
+  assert.equal(Lib.changeText(4, 3), '▼ down from 4');
+  assert.equal(Lib.changeText(2, 3), '▲ up from 2');
+  assert.equal(Lib.changeText(3, 3), '');
+  assert.equal(Lib.changeText(null, 3), '');
+  assert.equal(Lib.changeText(undefined, 3), '');
+});

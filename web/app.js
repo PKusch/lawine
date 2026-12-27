@@ -33,6 +33,9 @@ function renderDays() {
     `<button data-day="${i}" class="${i === state.day ? 'on' : ''}">${dayLabel(d)}<small>${daySource(i)}</small></button>`).join('');
 }
 
+/* The region's level the day before the one shown. */
+function levelBefore(r) { return state.day ? r.days[state.day - 1].level : r.yesterday; }
+
 function regionStyle(f) {
   const r = regionById[f.properties.id];
   if (!r) return { fillColor: '#8a949e', fillOpacity: 0.35, color: '#55606b', weight: 0.6 };
@@ -88,7 +91,7 @@ function renderList() {
       const d = r.days[state.day];
       return `<li tabindex="0" data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
-        <div class="when">Most critical <b>${win(d.window)}</b>${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
+        <div class="when">${[Lib.changeText(levelBefore(r), d.level)].filter(Boolean).map((t) => `<b>${t}</b> · `).join('')}Most critical <b>${win(d.window)}</b>${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
         <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
     }).join('') || '<li class="empty">Nothing matches.</li>';
     return;
@@ -161,7 +164,7 @@ function renderDetail() {
   box.hidden = false;
   box.innerHTML = `<button class="close" aria-label="Close">×</button><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div>
     <div class="week">${week}</div>${scope}${text}
-    <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
+    <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}${Lib.changeText(levelBefore(r), d.level) ? `, ${Lib.changeText(levelBefore(r), d.level).slice(2)} the day before` : ''}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. Weather that day: ${esc(d.why)}.</p>
     ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}

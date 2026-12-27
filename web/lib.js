@@ -108,5 +108,11 @@ const Lib = {
     });
     return out.map(([a, b]) => `${a} to ${b} m`).join(', ') || 'no clear band';
   },
+
+  /* Did the danger level go up or down against the day before? Empty when it stayed or is not known. */
+  changeText(before, now) {
+    if (!before || before === now) return '';
+    return now > before ? `▲ up from ${before}` : `▼ down from ${before}`;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

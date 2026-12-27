@@ -89,6 +89,11 @@ def day_field(sub: dict, official: dict | None, old: np.ndarray, level: int, ref
     return np.concatenate(out)
 
 
+def level_on(bulletins: dict, day: dt.date, rid: str) -> int | None:
+    """The official level of a region on a day, or None if it was not rated."""
+    return bulletins.get(day, {}).get(rid, {}).get("level")
+
+
 def rated_regions(bulletins: dict) -> set[str]:
     """Regions a warning service has rated in the last few days. The others (low foothills) get no level:
     making one up would look like a rating nobody gave."""
@@ -233,7 +238,8 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
         region_out.append({"id": rid, "name": names.get(rid, rid), "province": sources.PROVINCES[prov],
                            "ref_m": st["ref_m"], "max_m": st["max_m"], "lat": st["lat"], "lon": st["lon"],
                            "provider": (last_official or {}).get("provider", ""),
-                           "website": (last_official or {}).get("website", ""), "days": days_out})
+                           "website": (last_official or {}).get("website", ""),
+                           "yesterday": level_on(bulletins, today - dt.timedelta(days=1), rid), "days": days_out})
 
     def score(item, scale):
         hist_ = np.array(item["hist"])
