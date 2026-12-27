@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import pickle
+import re
 import sys
 
 import numpy as np
@@ -92,6 +93,13 @@ def day_field(sub: dict, official: dict | None, old: np.ndarray, level: int, ref
 def level_on(bulletins: dict, day: dt.date, rid: str) -> int | None:
     """The official level of a region on a day, or None if it was not rated."""
     return bulletins.get(day, {}).get(rid, {}).get("level")
+
+
+def run_name(name: str) -> str:
+    """A bare number such as "7" or "2a" becomes "Piste 7"; several names in one field are split by a slash."""
+    parts = [x.strip() for x in name.split(";") if x.strip()]
+    name = " / ".join(dict.fromkeys(parts)) or name
+    return f"Piste {name}" if re.fullmatch(r"[A-Z]?\d{1,3}[a-zA-Z]?", name) else name
 
 
 def rated_regions(bulletins: dict) -> set[str]:
@@ -254,7 +262,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
     for p in ter["pistes"]:
         if p["region"] not in levels_by_region:
             continue
-        pistes.append({"n": f"Piste {p['name']}" if p["name"].strip().isdigit() else p["name"], "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
+        pistes.append({"n": run_name(p["name"]), "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
                        "top": p["top_m"], "bot": p["bottom_m"], "len": p["length_m"], "ha": p["steep_above_ha"],
                        "route": p.get("route", False), "d": score(p, 400.0)})
     peaks = []

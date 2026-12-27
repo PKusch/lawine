@@ -614,3 +614,8 @@ def test_a_refused_top_up_keeps_what_is_there(tmp_path, monkeypatch):
         raise RuntimeError("429")
     features._top_up("hist", refuse, ["A"], 2026, dt.date(2026, 12, 3))
     assert json.loads(file.read_text())["A"]["v"] == [1]
+
+
+def test_runs_named_by_a_number_are_called_piste():
+    assert [build.run_name(x) for x in ("7", "2a", "R3", "Kandahar", "9;32", "Ost;Ost")] == \
+        ["Piste 7", "Piste 2a", "Piste R3", "Kandahar", "9 / 32", "Ost"]
