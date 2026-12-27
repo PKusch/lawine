@@ -27,6 +27,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
   font-size: 13px; }
 .hourbar input { flex: 1; }
 .hourbar output { min-width: 78px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.lv { font: 700 14px/22px system-ui, sans-serif; text-align: center; color: #111; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 .legend { position: absolute; top: 12px; right: 12px; z-index: 500; background: rgba(255,255,255,.95);
   border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
 .legend summary { cursor: pointer; font-weight: 600; }

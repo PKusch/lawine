@@ -38,7 +38,7 @@ function daySource(i) {
 
 function renderDays() {
   $('#days').innerHTML = D.dates.map((d, i) =>
-    `<button data-day="${i}" class="${i === state.day ? 'on' : ''}">${dayLabel(d)}<small>${daySource(i)}</small></button>`).join('');
+    `<button data-day="${i}" class="${i === state.day ? 'on' : ''}" aria-pressed="${i === state.day}">${dayLabel(d)}<small>${daySource(i)}</small></button>`).join('');
 }
 
 /* The region's level the day before the one shown. */
