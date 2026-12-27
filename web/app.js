@@ -231,6 +231,16 @@ function renderAbout() {
     <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Accidents: lawis.at. Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
 }
 
+/* Move the map to the chosen province, or back to the whole country. */
+function showProvince() {
+  const box = L.latLngBounds([]);
+  regionLayer.eachLayer((l) => {
+    const r = regionById[l.feature.properties.id];
+    if (!state.province || (r && r.province === state.province)) box.extend(l.getBounds());
+  });
+  if (box.isValid()) map.flyToBounds(box, { padding: [10, 10], duration: 0.6 });
+}
+
 function select(it) {
   state.sel = it;
   if (it && it.lat) map.flyTo([it.lat, it.lon], Math.max(map.getZoom(), it.d ? 12 : 10), { duration: 0.6 });
@@ -288,7 +298,7 @@ async function start() {
     state.tab = b.dataset.tab; state.sel = null; state.shown = 150;
     renderAll();
   });
-  $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); });
+  $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); showProvince(); });
   $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); });
   $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
   $('#hour').addEventListener('input', (e) => {
