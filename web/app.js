@@ -100,7 +100,7 @@ function renderList() {
     return `<li tabindex="0" data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
       <div class="nm">${esc(it.n)}${it.route ? '<span class="tag">ski route</span>' : ''}</div>
       <div class="sub">${where}</div>
-      <div class="when">${chip(rd.level)} ${d.i ? `most exposed <b>${win(d.w)}</b>` : 'no steep ground above'}</div></div>
+      <div class="when">${chip(rd.level)} ${d.i ? `most exposed <b>${win(d.w)}</b>` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
       <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
   }).join('') || '<li class="empty">Nothing matches.</li>';
   list._items = its;
@@ -147,8 +147,8 @@ function renderDetail() {
   let text = '';
   if (!isRegion) {
     text = own.i
-      ? `<p><b>Exposure ${own.i} of 100</b>, most exposed <b>${win(own.w)}</b>. ${it.ha} hectares of steep ground (30° or more) sit above ${it.ele ? 'or around the summit' : 'this run and face it'}.</p>`
-      : '<p>No steep ground above this run on the height map.</p>';
+      ? `<p><b>Exposure ${own.i} of 100</b>, most exposed <b>${win(own.w)}</b>. ${Lib.steepText(it.ha, own.i, !!it.ele)}</p>`
+      : `<p><b>Exposure 0 of 100.</b> ${Lib.steepText(it.ha, 0, !!it.ele)}</p>`;
   }
   let scope = '';
   if (!isRegion && !it.ele) {

@@ -62,5 +62,13 @@ const Lib = {
     return { date: p.get('day'), tab: ['pistes', 'peaks', 'regions', 'about'].includes(tab) ? tab : null,
       region: p.get('region'), name: p.get('name') };
   },
+
+  /* One sentence on the steep ground near a run or summit. */
+  steepText(ha, index, isPeak) {
+    const where = isPeak ? 'around the summit' : 'above this run and facing it';
+    if (!ha) return `No steep ground ${isPeak ? 'around the summit' : 'above this run'} on the height map.`;
+    const size = ha < 1 ? 'Less than 1 hectare' : `${Math.round(ha)} hectare${Math.round(ha) === 1 ? '' : 's'}`;
+    return `${size} of steep ground (30° or more) ${where}.${index ? '' : ' Little of it is loaded on this day.'}`;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
