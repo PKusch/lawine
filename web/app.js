@@ -5,7 +5,7 @@ const PROBLEM = {
   persistent_weak_layers: 'weak old snow', gliding_snow: 'gliding snow', cornices: 'cornices',
   no_distinct_avalanche_problem: 'no single problem', favourable_situation: 'favourable',
 };
-const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null };
+const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null, shown: 150 };
 let TODAY = Lib.todayInAustria();
 let D, map, regionLayer, markerLayer, regionById = {};
 
@@ -93,7 +93,7 @@ function renderList() {
     }).join('') || '<li class="empty">Nothing matches.</li>';
     return;
   }
-  const its = items().slice(0, 150);
+  const all = items(), its = all.slice(0, state.shown);
   list.innerHTML = its.map((it, i) => {
     const d = it.d[state.day], r = regionById[it.r], rd = r.days[state.day];
     const where = state.tab === 'peaks' ? `${it.ele} m · ${esc(r.name)}` : `${esc(it.a || r.name)} · ${it.top} to ${it.bot} m`;
@@ -103,6 +103,7 @@ function renderList() {
       <div class="when">${chip(rd.level)} ${d.i ? `most exposed <b>${win(d.w)}</b>` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
       <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
   }).join('') || '<li class="empty">Nothing matches.</li>';
+  if (all.length > its.length) list.innerHTML += `<li tabindex="0" class="more">Showing ${its.length} of ${all.length.toLocaleString('en')}. Show 150 more</li>`;
   list._items = its;
 }
 
@@ -280,11 +281,11 @@ async function start() {
   $('#days').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.day = +b.dataset.day; renderAll(); } });
   document.querySelector('.tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    state.tab = b.dataset.tab; state.sel = null;
+    state.tab = b.dataset.tab; state.sel = null; state.shown = 150;
     renderAll();
   });
-  $('#province').addEventListener('change', (e) => { state.province = e.target.value; renderAll(); });
-  $('#search').addEventListener('input', (e) => { state.q = e.target.value; renderMap(); renderList(); });
+  $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); });
+  $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); });
   $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
   $('#hour').addEventListener('input', (e) => {
     state.hour = +e.target.value; $('#hourlabel').textContent = state.hour < 0 ? 'whole day' : hh(state.hour);
@@ -292,7 +293,7 @@ async function start() {
   });
   $('#list').addEventListener('click', (e) => {
     const li = e.target.closest('li'); if (!li) return;
-    if (li.dataset.region) select(regionById[li.dataset.region]);
+    if (li.classList.contains('more')) { state.shown += 150; renderList(); } else if (li.dataset.region) select(regionById[li.dataset.region]);
     else if (li.dataset.i) select($('#list')._items[+li.dataset.i]);
   });
   $('#list').addEventListener('keydown', (e) => {
