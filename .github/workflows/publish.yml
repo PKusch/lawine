@@ -1,13 +1,13 @@
 name: Build forecast and publish
 
-# Morning: a fresh forecast for the day. Late afternoon: tomorrow's official bulletin is out by then.
-# The free weather service limits calls per address, and GitHub machines share addresses, so a run can be
-# refused. The later starts try again and stop at once when a fresh page is already up.
+# Starts every half hour from early morning to night, because GitHub skips many scheduled starts.
+# Most starts end within seconds: lawine/due.py checks whether the page is from today and already
+# shows tomorrow's official bulletin, which comes out around 17:00 and is corrected around 08:00.
+# The free weather service sometimes refuses a run; a later start then tries again.
 # If all of them fail, the last published page stays up and tells readers how old it is.
 on:
   schedule:
-    - cron: "50 4-7 * 1-5,11,12 *"
-    - cron: "50 16-19 * 1-5,11,12 *"
+    - cron: "13,43 3-21 * 1-5,11,12 *"
   push:
     branches: [main]
     paths: ["web/**", "lawine/**", "data/starter/**", "data/*.json", "requirements-build.txt", ".github/workflows/publish.yml"]
@@ -30,16 +30,10 @@ jobs:
       TZ: Europe/Vienna
     steps:
       - uses: actions/checkout@v4
-      - name: Is a page from the last five hours already up?
+      - name: Is there anything new to publish?
         id: live
         if: github.event_name == 'schedule'
-        run: |
-          curl -sf --compressed --max-time 60 https://pkusch.github.io/lawine/data/forecast.json -o /tmp/live.json || exit 0
-          python3 -c "
-          import datetime as dt, json
-          made = dt.datetime.fromisoformat(json.load(open('/tmp/live.json'))['generated'])
-          age = (dt.datetime.now(dt.timezone.utc) - made).total_seconds() / 3600
-          print('fresh=yes' if age < 5 else 'fresh=no')" | tee -a "$GITHUB_OUTPUT"
+        run: python3 -m lawine.due | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         if: steps.live.outputs.fresh != 'yes'
         with:

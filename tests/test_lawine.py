@@ -542,3 +542,29 @@ def test_the_running_winter_gets_only_its_missing_days(tmp_path, monkeypatch):
     assert out["v"] == list(range(7)) + [100] * 5
     features._top_up("weather/hist", fetch, ["A"], 2026, dt.date(2026, 12, 12))
     assert len(asked) == 1                                 # already up to date: nothing fetched
+
+
+# ------------------------------------------------------- when to publish again
+
+def _page(made, second_day="model"):
+    return {"generated": made, "dates": ["2026-12-27", "2026-12-28"],
+            "regions": [{"id": "AT-07-01", "days": [{"source": "official"}, {"source": second_day}]}]}
+
+
+def test_the_page_is_rebuilt_when_tomorrows_bulletin_comes_out_and_only_once():
+    from lawine import due
+    at = lambda h, d=27: dt.datetime(2026, 12, d, h, 45, tzinfo=due.VIENNA)
+    noon = "2026-12-27T12:49+01:00"
+    assert due.reason(_page(noon), at(16), set()) == ""
+    assert "Tirol" in due.reason(_page(noon), at(17), {"AT-07"})
+    assert due.reason(_page("2026-12-27T17:20+01:00", "official"), at(18), {"AT-07"}) == ""
+    assert due.reason(_page(noon), at(17), {"AT-02"}) == ""       # a province the page does not show
+
+
+def test_the_page_is_rebuilt_on_a_new_day_and_after_the_morning_update():
+    from lawine import due
+    early, late = (dt.datetime(2026, 12, 27, h, 0, tzinfo=due.VIENNA) for h in (6, 9))
+    assert due.reason(None, early, set())
+    assert "another day" in due.reason(_page("2026-12-27T20:00+01:00"), late + dt.timedelta(days=1), set())
+    page = _page("2026-12-27T05:20+01:00")
+    assert due.reason(page, early, set()) == "" and "morning" in due.reason(page, late, set())
