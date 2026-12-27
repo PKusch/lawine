@@ -44,6 +44,7 @@ aside { background: var(--card); border-left: 1px solid var(--line); display: fl
 #list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
 #list li { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line);
   cursor: pointer; align-items: center; }
+#list li.empty { display: block; cursor: default; padding: 24px 16px; }
 #list li:hover, #list li.sel { background: #f0f4f8; }
 .rank { color: var(--soft); font-variant-numeric: tabular-nums; font-size: 12.5px; text-align: right; }
 .nm { font-weight: 600; overflow-wrap: anywhere; }

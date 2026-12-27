@@ -272,7 +272,8 @@ function renderAll() {
 }
 
 async function start() {
-  const [fc, geo] = await Promise.all([fetch('data/forecast.json').then((r) => r.json()), fetch('data/regions.geojson').then((r) => r.json())]);
+  const get = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); });
+  const [fc, geo] = await Promise.all([get('data/forecast.json'), get('data/regions.geojson')]);
   D = fc;
   state.day = Lib.startDay(D.dates, TODAY);
   const stale = Lib.staleNote(D.dates, TODAY);
@@ -321,4 +322,8 @@ async function start() {
   renderAll();
 }
 
-start().catch((err) => { document.querySelector('aside').innerHTML = `<p class="empty">Could not load the forecast. Run <code>python -m lawine.build</code> first. (${esc(err.message)})</p>`; });
+start().catch((err) => {
+  console.error(err);
+  $('#list').innerHTML = `<li class="empty">The forecast could not be loaded. Check your connection and reload the page.
+    The official bulletins are at <a href="https://www.lawinen.at">lawinen.at</a>.</li>`;
+});
