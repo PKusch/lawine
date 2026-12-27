@@ -70,6 +70,10 @@ function renderMap() {
       markerLayer.addLayer(m);
     });
   }
+  if (map.getZoom() >= 8.5) {                                         // numbers, for readers who cannot tell the colours apart
+    D.regions.forEach((r) => markerLayer.addLayer(L.marker([r.lat, r.lon], { interactive: false, keyboard: false, zIndexOffset: -1000,
+      icon: L.divIcon({ className: 'lv', html: String(r.days[state.day].level), iconSize: [22, 22] }) })));
+  }
   if (state.sel && state.sel.lat) {
     markerLayer.addLayer(L.circleMarker([state.sel.lat, state.sel.lon], { radius: 9, color: '#0b5cab', weight: 3, fillOpacity: 0 }));
   }
@@ -328,6 +332,7 @@ async function start() {
   } }).addTo(map);
   map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
   markerLayer = L.layerGroup().addTo(map);
+  map.on('zoomend', renderMap);
   $('#legend').innerHTML = [1, 2, 3, 4, 5].map((l) => `<div><span class="sw" style="background:${COLORS[l]}"></span>${l} ${esc(D.level_names[l])}</div>`).join('')
     + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div><div><span class="sw" style="background:#c3c9ce"></span>not rated</div>';
   [...new Set(D.regions.map((r) => r.province))].sort().forEach((p) => $('#province').add(new Option(p, p)));
