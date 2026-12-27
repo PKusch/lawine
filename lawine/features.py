@@ -230,7 +230,11 @@ def _top_up(prefix: str, fetch, wanted, year: int, end: dt.date) -> None:
     if last >= str(end):
         return
     tail.unlink(missing_ok=True)
-    new = fetch("tail", wanted, dt.date.fromisoformat(last) - dt.timedelta(days=2), end)
+    try:
+        new = fetch("tail", wanted, dt.date.fromisoformat(last) - dt.timedelta(days=2), end)
+    except RuntimeError as e:                          # the live forecast also holds the last three days
+        print(f"kept {path.name} as it was: {e}", flush=True)
+        return
     path.write_text(json.dumps({k: join_series(v, new[k]) for k, v in have.items() if k in new}))
     tail.unlink(missing_ok=True)
 

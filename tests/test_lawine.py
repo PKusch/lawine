@@ -582,3 +582,35 @@ def test_yesterdays_level_is_known_or_left_open():
     b = {day: {"AT-07-01": {"level": 4}}}
     assert build.level_on(b, day, "AT-07-01") == 4
     assert build.level_on(b, day, "AT-07-02") is None and build.level_on({}, day, "AT-07-01") is None
+
+
+def test_a_refused_weather_download_falls_back_to_a_recent_forecast_only(tmp_path, monkeypatch):
+    import json
+    import os
+    import time
+    monkeypatch.setattr(sources, "CACHE", tmp_path)
+
+    def refuse(*a, **k):
+        raise RuntimeError("429")
+    monkeypatch.setattr(sources, "_open_meteo", refuse)
+    file = tmp_path / "weather" / "forecast.json"
+    file.parent.mkdir()
+    old = {"A": {"daily": {}, "hourly": {k: [] for k in sources.HOURLY.split(",")}}}
+    file.write_text(json.dumps(old))
+    os.utime(file, (time.time() - 6 * 3600,) * 2)
+    assert sources.weather_forecast({"A": (47, 11, 2000)}) == old
+    os.utime(file, (time.time() - 30 * 3600,) * 2)             # too old to be honest about
+    with pytest.raises(RuntimeError):
+        sources.weather_forecast({"A": (47, 11, 2000)})
+
+
+def test_a_refused_top_up_keeps_what_is_there(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(sources, "CACHE", tmp_path)
+    file = tmp_path / "hist-2026.json"
+    file.write_text(json.dumps({"A": {"time": ["2026-12-01"], "v": [1]}}))
+
+    def refuse(*a):
+        raise RuntimeError("429")
+    features._top_up("hist", refuse, ["A"], 2026, dt.date(2026, 12, 3))
+    assert json.loads(file.read_text())["A"]["v"] == [1]

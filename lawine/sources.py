@@ -247,6 +247,21 @@ def weather_history(key: str, points: dict[str, tuple[float, float, float]],
     return {k: have[k] for k in points}
 
 
+def forecast_made() -> dt.datetime:
+    """When the weather in use was downloaded."""
+    return dt.datetime.fromtimestamp((CACHE / "weather" / "forecast.json").stat().st_mtime).astimezone()
+
+
+def earlier_forecast(path: Path, points: dict, max_age_h: float = 24) -> dict | None:
+    """The last downloaded forecast, if it is less than a day old and complete. New official danger
+    levels should not wait for the weather service."""
+    if not path.exists() or time.time() - path.stat().st_mtime > max_age_h * 3600:
+        return None
+    have = json.loads(path.read_text())
+    whole = set(points) <= set(have) and all(set(HOURLY.split(",")) <= set(v["hourly"]) for v in have.values())
+    return have if whole else None
+
+
 def weather_forecast(points: dict[str, tuple[float, float, float]], max_age_h: float = 1) -> dict[str, dict]:
     """Hourly and daily forecast: 3 past days plus 6 days ahead, for each point."""
     path = CACHE / "weather" / "forecast.json"
@@ -258,8 +273,15 @@ def weather_forecast(points: dict[str, tuple[float, float, float]], max_age_h: f
     have, keys = {}, list(points)
     for i in range(0, len(keys), 24):
         chunk = keys[i:i + 24]
-        docs = _open_meteo("api.open-meteo.com", [points[k] for k in chunk],
-                           {"daily": DAILY, "hourly": HOURLY, "past_days": 3, "forecast_days": 6})
+        try:
+            docs = _open_meteo("api.open-meteo.com", [points[k] for k in chunk],
+                               {"daily": DAILY, "hourly": HOURLY, "past_days": 3, "forecast_days": 6})
+        except RuntimeError as e:
+            old = earlier_forecast(path, points)
+            if not old:
+                raise
+            print(f"weather service refused, using the forecast from {forecast_made():%d %b %H:%M}: {e}", flush=True)
+            return old
         for k, d in zip(chunk, docs):
             have[k] = {"daily": d["daily"], "hourly": d["hourly"]}
         time.sleep(1)

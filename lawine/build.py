@@ -274,6 +274,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
         for f in regs]}
 
     out = {"generated": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
+           "weather_made": sources.forecast_made().isoformat(timespec="minutes"),
            "dates": [str(d) for d in dates], "bands": terrain.BANDS, "aspects": terrain.ASPECTS,
            "level_names": LEVEL_NAME, "regions": region_out, "pistes": pistes, "peaks": peaks, "metrics": metrics,
            "accidents": json.loads(ACCIDENTS.read_text()) if ACCIDENTS.exists() else None}

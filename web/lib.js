@@ -114,5 +114,11 @@ const Lib = {
     if (!before || before === now) return '';
     return now > before ? `▲ up from ${before}` : `▼ down from ${before}`;
   },
+
+  /* A note when the weather behind the outlook is clearly older than the page. */
+  oldWeather(generated, weatherMade) {
+    const h = (Date.parse(generated) - Date.parse(weatherMade)) / 3600000;
+    return h >= 3 ? `, weather from ${Math.round(h)} hours earlier` : '';
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

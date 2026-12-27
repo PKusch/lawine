@@ -82,3 +82,9 @@ test('a change of level is named, no change is silent', () => {
   assert.equal(Lib.changeText(null, 3), '');
   assert.equal(Lib.changeText(undefined, 3), '');
 });
+
+test('old weather is named, fresh weather is not', () => {
+  assert.equal(Lib.oldWeather('2026-12-27T18:00+01:00', '2026-12-27T17:30+01:00'), '');
+  assert.equal(Lib.oldWeather('2026-12-27T18:00+01:00', '2026-12-27T08:00+01:00'), ', weather from 10 hours earlier');
+  assert.equal(Lib.oldWeather('2026-12-27T18:00+01:00', undefined), '');
+});
