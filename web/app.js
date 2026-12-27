@@ -231,6 +231,11 @@ function renderAbout() {
     <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Accidents: lawis.at. Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
 }
 
+/* A grey area: say why there is no level instead of doing nothing. */
+function unrated(layer) {
+  layer.unbindPopup().bindPopup('No warning service rates this area, so there is no danger level. That does not mean it is safe.').openPopup();
+}
+
 /* Move the map to the chosen province, or back to the whole country. */
 function showProvince() {
   const box = L.latLngBounds([]);
@@ -286,7 +291,7 @@ async function start() {
   L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 16, opacity: 0.75,
     attribution: 'Map: © OpenStreetMap contributors, SRTM | Style: © OpenTopoMap (CC-BY-SA)' }).addTo(map);
   regionLayer = L.geoJSON(geo, { style: regionStyle, onEachFeature: (f, layer) => {
-    layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); });
+    layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); else unrated(layer); });
     layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${r.days[state.day].level}` : 'Not rated by the warning service'; }, { sticky: true });
   } }).addTo(map);
   map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
