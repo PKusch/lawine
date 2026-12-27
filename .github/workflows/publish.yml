@@ -29,12 +29,12 @@ jobs:
     env:
       TZ: Europe/Vienna
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Is there anything new to publish?
         id: live
         if: github.event_name == 'schedule'
         run: python3 -m lawine.due | tee -a "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.live.outputs.fresh != 'yes'
         with:
           python-version: "3.14"
@@ -44,7 +44,7 @@ jobs:
         if: steps.live.outputs.fresh != 'yes'
       - name: Keep this winter's weather between runs, so only new days are downloaded
         if: steps.live.outputs.fresh != 'yes'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             data/cache/weather
@@ -56,7 +56,7 @@ jobs:
         run: python -m lawine.build --light
       - name: Save the weather, also when the build was refused half way
         if: always() && steps.live.outputs.fresh != 'yes'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             data/cache/weather
@@ -65,7 +65,7 @@ jobs:
       - name: Only publish when there is a forecast
         id: check
         run: if [ -s web/data/forecast.json ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"; else echo "Nothing new to publish."; fi
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: steps.check.outputs.ready == 'yes'
         with:
           path: web
@@ -83,4 +83,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
