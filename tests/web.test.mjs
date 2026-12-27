@@ -58,3 +58,19 @@ test('a link opens the right one of two runs with the same name', () => {
   assert.equal(Lib.findSpot(runs, { region: 'A', name: 'Piste 30', at: null }), runs[0]);
   assert.equal(Lib.findSpot(runs, { region: 'B', name: 'Piste 30', at: null }), null);
 });
+
+test('a warning reads as a height and a slope direction', () => {
+  assert.equal(Lib.heightText('2200', null), 'above 2200 m');
+  assert.equal(Lib.heightText(null, '2400'), 'below 2400 m');
+  assert.equal(Lib.heightText('treeline', '2600'), 'from the treeline to 2600 m');
+  assert.equal(Lib.heightText(null, null), 'at all heights');
+  assert.equal(Lib.facingText(['W', 'E', 'NW', 'NE', 'N']), 'slopes facing N, NE, E, W, NW');
+  assert.equal(Lib.facingText([]), 'slopes facing any direction');
+});
+
+test('neighbouring height bands read as one range', () => {
+  const centres = [1250, 1750, 2250, 2750, 3250];
+  assert.equal(Lib.bandText(centres, [0.37, 0.38, 1, 0.96, 0.98]), '2000 to 3500 m');
+  assert.equal(Lib.bandText(centres, [1, 0.1, 0.1, 0.8, 0.1]), '1000 to 1500 m, 2500 to 3000 m');
+  assert.equal(Lib.bandText(centres, [0, 0, 0, 0, 0]), 'no clear band');
+});

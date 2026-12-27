@@ -163,6 +163,7 @@ function renderDetail() {
     <div class="week">${week}</div>${scope}${text}
     <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. ${esc(d.why[0].toUpperCase() + d.why.slice(1))}.</p>
+    ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}

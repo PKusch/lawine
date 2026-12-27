@@ -80,5 +80,33 @@ const Lib = {
     const size = ha < 1 ? 'Less than 1 hectare' : `${Math.round(ha)} hectare${Math.round(ha) === 1 ? '' : 's'}`;
     return `${size} of steep ground (30° or more) ${where}.${index ? '' : ' Little of it is loaded on this day.'}`;
   },
+
+  /* Height limits as the bulletin gives them: metres, "treeline" or nothing. */
+  heightText(lower, upper) {
+    const m = (v) => (v === 'treeline' ? 'the treeline' : `${v} m`);
+    if (lower && upper) return `from ${m(lower)} to ${m(upper)}`;
+    if (lower) return `above ${m(lower)}`;
+    if (upper) return `below ${m(upper)}`;
+    return 'at all heights';
+  },
+
+  /* Slope directions in compass order. */
+  facingText(aspects) {
+    const order = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const have = order.filter((a) => (aspects || []).includes(a));
+    return !have.length || have.length === 8 ? 'slopes facing any direction' : `slopes facing ${have.join(', ')}`;
+  },
+
+  /* Join neighbouring height bands (each 500 m tall) into ranges. */
+  bandText(centres, strengths) {
+    const out = [];
+    centres.forEach((c, i) => {
+      if (strengths[i] < 0.6) return;
+      const last = out[out.length - 1];
+      if (last && last[1] === c - 250) last[1] = c + 250;
+      else out.push([c - 250, c + 250]);
+    });
+    return out.map(([a, b]) => `${a} to ${b} m`).join(', ') || 'no clear band';
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
