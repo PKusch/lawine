@@ -333,6 +333,7 @@ async function start() {
   map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
   markerLayer = L.layerGroup().addTo(map);
   map.on('zoomend', renderMap);
+  $('#legend-box').open = innerWidth > 900;                          // folded on a phone, where it hides the map
   $('#legend').innerHTML = [1, 2, 3, 4, 5].map((l) => `<div><span class="sw" style="background:${COLORS[l]}"></span>${l} ${esc(D.level_names[l])}</div>`).join('')
     + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div><div><span class="sw" style="background:#c3c9ce"></span>not rated</div>';
   [...new Set(D.regions.map((r) => r.province))].sort().forEach((p) => $('#province').add(new Option(p, p)));
