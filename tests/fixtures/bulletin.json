@@ -1,0 +1,95 @@
+{
+ "bulletins": [
+  {
+   "publicationTime": "2026-04-10T16:00:00+00:00",
+   "highlights": "Wet snow in the afternoon.",
+   "tendency": [
+    {
+     "tendencyType": "steady"
+    }
+   ],
+   "source": {
+    "provider": {
+     "name": "LWD Test",
+     "website": "https://example.org"
+    }
+   },
+   "dangerRatings": [
+    {
+     "mainValue": "low",
+     "validTimePeriod": "earlier"
+    },
+    {
+     "mainValue": "considerable",
+     "validTimePeriod": "later",
+     "elevation": {
+      "lowerBound": "2000"
+     }
+    },
+    {
+     "mainValue": "no_rating"
+    }
+   ],
+   "avalancheProblems": [
+    {
+     "problemType": "wet_snow",
+     "aspects": [
+      "S",
+      "SE"
+     ],
+     "elevation": {
+      "upperBound": "2600"
+     },
+     "validTimePeriod": "later",
+     "dangerRatingValue": "considerable"
+    }
+   ],
+   "regions": [
+    {
+     "regionID": "AT-07-01",
+     "name": "Test Alps"
+    },
+    {
+     "regionID": "DE-BY-10",
+     "name": "Elsewhere"
+    }
+   ]
+  },
+  {
+   "publicationTime": "2026-04-10T16:00:00+00:00",
+   "dangerRatings": [
+    {
+     "mainValue": "high",
+     "elevation": {
+      "lowerBound": "treeline"
+     }
+    },
+    {
+     "mainValue": "moderate",
+     "elevation": {
+      "upperBound": "treeline"
+     }
+    }
+   ],
+   "regions": [
+    {
+     "regionID": "AT-07-02",
+     "name": "Second Alps"
+    }
+   ]
+  },
+  {
+   "dangerRatings": [
+    {
+     "mainValue": "no_snow"
+    }
+   ],
+   "regions": [
+    {
+     "regionID": "AT-07-03",
+     "name": "No rating"
+    }
+   ]
+  }
+ ]
+}

@@ -126,5 +126,24 @@ const Lib = {
     const x = (b.lon - a.lon) * 111.3 * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180), y = (b.lat - a.lat) * 111.3;
     return Math.hypot(x, y);
   },
+
+  /* Read one official bulletin file: { region id: { level, halves, problems, highlights, published } }.
+     Must agree with parse_bulletin in lawine/sources.py; both are tested on the same example. */
+  readBulletin(doc) {
+    const LEVELS = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 }, out = {};
+    for (const b of doc.bulletins || []) {
+      const ratings = (b.dangerRatings || []).filter((r) => LEVELS[r.mainValue])
+        .map((r) => ({ level: LEVELS[r.mainValue], period: r.validTimePeriod || 'all_day' }));
+      if (!ratings.length) continue;
+      const half = (h) => Math.max(0, ...ratings.filter((r) => r.period === 'all_day' || r.period === h).map((r) => r.level));
+      const am = half('earlier'), pm = half('later');
+      const problems = (b.avalancheProblems || []).map((p) => ({ type: p.problemType, aspects: p.aspects || [],
+        lower: (p.elevation || {}).lowerBound ?? null, upper: (p.elevation || {}).upperBound ?? null }));
+      const rec = { level: Math.max(...ratings.map((r) => r.level)), halves: am && pm && am !== pm ? [am, pm] : null, problems,
+        highlights: b.highlights || (b.avalancheActivity || {}).highlights || '', published: b.publicationTime || null };
+      for (const r of b.regions || []) if (String(r.regionID).startsWith('AT-')) out[r.regionID] = rec;
+    }
+    return out;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

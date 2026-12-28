@@ -619,3 +619,13 @@ def test_a_refused_top_up_keeps_what_is_there(tmp_path, monkeypatch):
 def test_runs_named_by_a_number_are_called_piste():
     assert [build.run_name(x) for x in ("7", "2a", "R3", "Kandahar", "9;32", "Ost;Ost")] == \
         ["Piste 7", "Piste 2a", "Piste R3", "Kandahar", "9 / 32", "Ost"]
+
+
+def test_python_reads_the_shared_example_bulletin_like_the_page_does():
+    import json
+    doc = json.loads((sources.ROOT / "tests" / "fixtures" / "bulletin.json").read_text())
+    got = sources.parse_bulletin(doc)
+    assert sorted(got) == ["AT-07-01", "AT-07-02"]
+    assert got["AT-07-01"]["level"] == 3 and build.half_levels(got["AT-07-01"]) == [1, 3]
+    assert got["AT-07-01"]["problems"][0]["upper"] == "2600"
+    assert got["AT-07-02"]["level"] == 4 and build.half_levels(got["AT-07-02"]) is None

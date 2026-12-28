@@ -94,3 +94,17 @@ test('distances within Austria are right to about one percent', () => {
   assert.ok(Math.abs(Lib.km(innsbruck, salzburg) - 137.8) < 1.5);
   assert.equal(Lib.km(innsbruck, innsbruck), 0);
 });
+
+import { readFileSync } from 'node:fs';
+const example = JSON.parse(readFileSync(new URL('./fixtures/bulletin.json', import.meta.url)));
+
+test('the page reads an official bulletin', () => {
+  const got = Lib.readBulletin(example);
+  assert.deepEqual(Object.keys(got), ['AT-07-01', 'AT-07-02']);
+  assert.equal(got['AT-07-01'].level, 3);
+  assert.deepEqual(got['AT-07-01'].halves, [1, 3]);
+  assert.deepEqual(got['AT-07-01'].problems, [{ type: 'wet_snow', aspects: ['S', 'SE'], lower: null, upper: '2600' }]);
+  assert.equal(got['AT-07-02'].level, 4);
+  assert.equal(got['AT-07-02'].halves, null);
+  assert.deepEqual(Lib.readBulletin({}), {});
+});
