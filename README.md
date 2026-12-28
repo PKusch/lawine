@@ -30,6 +30,7 @@ that day, with 576 hectares of steep ground above it.
 
 - **It never overrules the experts.** Where an official level exists, Lawine shows that level.
   Its own model only fills the days no bulletin covers.
+- **It keeps a record of its own outlooks** and grades them afterwards, good or bad.
 - **It shows its own score.** The app has a "How good is it?" tab with results from a winter
   the model never saw, next to the simple guess "same as today".
 - **It records what did not work.** Four ideas were tested and made no difference. They are
@@ -101,6 +102,15 @@ caught the new level on only 22% of those.
 On 1 August 2026 many warning regions were split and given new codes, 62 of the current ones.
 Their older ratings are filed under the old codes. Lawine now reads those too, which added
 about 15,000 ratings to learn from.
+
+### How this winter's outlooks turn out
+
+The scores above use weather issued close to each day, which flatters a forecast made days
+ahead. So since 27 December 2026 one outlook a day is saved as published in `data/outlooks/` and
+never changed. `python -m lawine.record` compares them with the official level once it is known
+and writes `data/outlook_record.json`. The app shows the result with the number of days behind
+it. Days ahead count from the last official level the outlook knew. There are too few days yet
+to say anything.
 
 ### Does it match real accidents?
 
@@ -196,11 +206,17 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Then open http://127.0.0.1:8791. Run `python -m lawine.build` again each day for a fresh forecast.
 
-The public page does this by itself from November to May. A job on GitHub looks every half hour
-whether there is anything new: a new day, the morning correction of the bulletin (about 08:00) or
-tomorrow's official bulletin (about 17:00). GitHub skips many of these starts, so an update can
-still come late. If every build fails, the last page stays up, and once the day is over it says in
-red how old it is.
+The public page keeps itself up to date from November to May, in two ways:
+
+- **Official levels, live.** The page reads today's and tomorrow's bulletins straight from the
+  warning services when it opens and every half hour after. If that fails it shows the levels it
+  was built with.
+- **Weather, outlook and exposure.** A job on GitHub rebuilds these when there is something new.
+  It is set to look every half hour, but GitHub skips most of those starts, so expect one to
+  three builds a day. When an official level changes between two builds, the page scales the
+  exposure numbers to the new level. That is close, not exact.
+
+When the page is from an earlier day it says so at the top, and what exactly is old.
 
 For a quick start without the old winters, use the saved model and map data in `data/starter`
 (needs Python 3.14 and `requirements-build.txt`): `python -m lawine.build --light`. After
