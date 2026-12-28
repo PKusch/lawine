@@ -169,5 +169,13 @@ const Lib = {
     if (!iso || Number.isNaN(Date.parse(iso))) return '';
     return 'published ' + new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Vienna', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   },
+
+  /* The days worth asking the warning services about: today, and tomorrow from 15:00 (it comes out around 17:00). */
+  officialDays(now = new Date()) {
+    const today = Lib.todayInAustria(now);
+    const hour = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vienna', hour: '2-digit', hourCycle: 'h23' }).format(now);
+    const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    return hour >= 15 ? [today, tomorrow] : [today];
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

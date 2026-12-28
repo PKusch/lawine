@@ -134,3 +134,9 @@ test('the time a bulletin came out is given in Austrian time', () => {
   assert.equal(Lib.publishedText(null), '');
   assert.equal(Lib.publishedText('soon'), '');
 });
+
+test('tomorrow is only asked for once it can be out', () => {
+  assert.deepEqual(Lib.officialDays(new Date('2026-12-28T11:00:00Z')), ['2026-12-28']);
+  assert.deepEqual(Lib.officialDays(new Date('2026-12-28T14:30:00Z')), ['2026-12-28', '2026-12-29']);
+  assert.deepEqual(Lib.officialDays(new Date('2026-12-31T20:00:00Z')), ['2026-12-31', '2027-01-01']);
+});

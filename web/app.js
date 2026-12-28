@@ -200,7 +200,7 @@ function recordText(rec) {
   if (!rows.length) return '';
   const days = Math.max(...rows.map(([, v]) => v.days));
   return `<h2>How this winter's outlooks turned out</h2>
-    <p>Every outlook on this page is saved when it is made and compared with the official level later. Started on ${esc(rec.first)}.
+    <p>One outlook a day is saved as published, never changed afterwards, and compared with the official level later. Started on ${esc(rec.first)}.
       ${days < 20 ? `<b>Only ${days} day${days === 1 ? '' : 's'} so far: too few to judge.</b>` : ''}</p>
     <table><tr><th>Looking ahead</th><th>Model</th><th>Stays as last known</th><th>Model too low</th><th>Days</th></tr>
       ${rows.map(([k, v]) => `<tr><td>${k} day${k === '1' ? '' : 's'}</td><td>${pct(v.model)}</td><td>${pct(v.stays_the_same)}</td><td>${pct(v.too_low)}</td><td>${v.days}</td></tr>`).join('')}</table>`;
@@ -329,10 +329,10 @@ function renderStale() {
 /* Official levels straight from the warning services, so they do not wait for the next build of this page.
    If that fails, the page keeps what it was built with. */
 async function readOfficial() {
-  const tomorrow = new Date(Date.parse(TODAY + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  const ask = Lib.officialDays();
   const provinces = [...new Set(D.regions.map((r) => r.id.slice(0, 5)))];
   let touched = false;
-  await Promise.all(D.dates.flatMap((date, k) => (date !== TODAY && date !== tomorrow ? [] : provinces.map(async (p) => {
+  await Promise.all(D.dates.flatMap((date, k) => (!ask.includes(date) ? [] : provinces.map(async (p) => {
     try {
       const res = await fetch(`https://static.avalanche.report/eaws_bulletins/${date}/${date}-${p}.json`, { signal: AbortSignal.timeout(20000) });
       if (!res.ok) return;
