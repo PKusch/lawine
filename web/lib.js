@@ -145,5 +145,22 @@ const Lib = {
     }
     return out;
   },
+
+  /* The exposure number was worked out for the old level. Scale it to the new one: the same weights and
+     the same 0 to 100 curve as in lawine/build.py. Close, not exact; the next build does it in full. */
+  rescale(index, before, now, scale) {
+    const W = { 1: 0.25, 2: 0.5, 3: 1, 4: 2, 5: 4 }, top = Math.log1p(scale);
+    const e = Math.expm1((index / 100) * top) * (W[now] / W[before]);
+    return Math.round(Math.min(100, (100 * Math.log1p(e)) / top));
+  },
+
+  /* Put a live official rating in place of what the page was built with. Returns the level it had before. */
+  putOfficial(day, rec) {
+    const before = day.level;
+    Object.assign(day, { level: rec.level, source: 'official', halves: rec.halves, problems: rec.problems,
+      highlights: rec.highlights, published: rec.published });
+    if (rec.problems.length) day.main = rec.problems[0].type;
+    return before;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

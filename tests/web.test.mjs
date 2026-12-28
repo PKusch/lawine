@@ -108,3 +108,17 @@ test('the page reads an official bulletin', () => {
   assert.equal(got['AT-07-02'].halves, null);
   assert.deepEqual(Lib.readBulletin({}), {});
 });
+
+test('a live official level replaces the outlook and scales the exposure', () => {
+  const day = { level: 2, source: 'model', main: 'wind_slab', halves: null, problems: [], highlights: '', why: 'x' };
+  const rec = Lib.readBulletin(example)['AT-07-01'];
+  assert.equal(Lib.putOfficial(day, rec), 2);
+  assert.equal(day.level, 3);
+  assert.equal(day.source, 'official');
+  assert.equal(day.main, 'wet_snow');
+  assert.equal(day.why, 'x');
+  assert.equal(Lib.rescale(50, 3, 3, 400), 50);
+  assert.ok(Lib.rescale(50, 2, 3, 400) > 50 && Lib.rescale(50, 3, 2, 400) < 50);
+  assert.equal(Lib.rescale(100, 1, 5, 400), 100);
+  assert.equal(Lib.rescale(0, 1, 5, 400), 0);
+});
