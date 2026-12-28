@@ -629,3 +629,46 @@ def test_python_reads_the_shared_example_bulletin_like_the_page_does():
     assert got["AT-07-01"]["level"] == 3 and build.half_levels(got["AT-07-01"]) == [1, 3]
     assert got["AT-07-01"]["problems"][0]["upper"] == "2600"
     assert got["AT-07-02"]["level"] == 4 and build.half_levels(got["AT-07-02"]) is None
+
+
+# ------------------------------------------------------------ outlook record
+
+def _outlook(official_days, shown, model):
+    days = [{"level": s, "model_level": m, "source": "official" if k < official_days else "model"}
+            for k, (s, m) in enumerate(zip(shown, model))]
+    return {"generated": "2026-12-01T12:00+01:00", "dates": [f"2026-12-0{k + 1}" for k in range(len(days))],
+            "regions": [{"id": "A", "days": days}]}
+
+
+def test_the_first_outlook_of_a_day_is_kept_and_never_rewritten(tmp_path):
+    from lawine import record
+    assert record.save(_outlook(1, [2, 3, 3], [2, 3, 3]), tmp_path)
+    before = (tmp_path / "2026-12-01.json").read_text()
+    assert not record.save(_outlook(1, [2, 1, 1], [2, 1, 1]), tmp_path)
+    assert (tmp_path / "2026-12-01.json").read_text() == before
+
+
+def test_days_ahead_are_counted_from_the_last_official_level(tmp_path):
+    import json
+    from lawine import record
+    truth = {1: 2, 2: 3, 3: 3}
+    official = lambda day: {"A": {"level": truth[day.day]}}
+    today = dt.date(2026, 12, 3)
+
+    def graded(o):
+        folder = tmp_path / str(o["regions"][0]["days"][1]["source"])
+        record.save(o, folder)
+        return record.grade([json.loads((folder / "2026-12-01.json").read_text())], official, today)
+
+    noon = graded(_outlook(1, [2, 3, 2], [2, 3, 2]))              # knows only day 1
+    assert noon["1"]["model"] == 1 and noon["1"]["stays_the_same"] == 0
+    assert noon["2"]["model"] == 0 and noon["2"]["too_low"] == 1
+    evening = graded(_outlook(2, [2, 3, 3], [2, 2, 3]))           # knows day 2 as well
+    assert list(evening) == ["1"] and evening["1"]["n"] == 2
+    assert evening["1"]["model"] == 0.5 and evening["1"]["stays_the_same"] == 0.5
+
+
+def test_days_without_a_bulletin_yet_are_not_graded():
+    from lawine import record
+    o = {"dates": ["2026-12-01", "2026-12-02"], "levels": {"A": {"shown": [2, 2], "model": [2, 2], "official_days": 1}}}
+    assert record.grade([o], lambda d: {"A": {"level": 2}}, dt.date(2026, 12, 1)) == {}

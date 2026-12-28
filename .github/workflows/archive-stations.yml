@@ -25,14 +25,16 @@ jobs:
           python-version: "3.12"
       - name: Save the last few days (days already saved are skipped)
         run: python -m lawine.archive --days 7
+      - name: Save the outlook as published, and grade the earlier ones
+        run: python -m lawine.record
       - name: Commit new files
         run: |
           git config user.name "PKusch"
           git config user.email "43514301+PKusch@users.noreply.github.com"
-          git add data/stations
+          git add data/stations data/outlooks data/outlook_record.json
           if git diff --cached --quiet; then
             echo "Nothing new to save."
           else
-            git commit -m "Save station readings up to $(date -u -d yesterday +%F)"
+            git commit -m "Save station readings and the outlook, $(date -u +%F)"
             git push
           fi
