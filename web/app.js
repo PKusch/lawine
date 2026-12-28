@@ -105,7 +105,7 @@ function renderList() {
       const d = r.days[state.day];
       return `<li tabindex="0" data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
-        <div class="when">${[Lib.changeText(levelBefore(r), d.level)].filter(Boolean).map((t) => `<b>${t}</b> · `).join('')}Most critical <b>${win(d.window)}</b>${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
+        <div class="when">${[Lib.changeText(levelBefore(r), d.level)].filter(Boolean).map((t) => `<b>${t}</b> · `).join('')}Most critical ${win(d.window)}${d.window ? ' (estimate)' : ''}${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
         <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
     }).join('') || '<li class="empty">Nothing matches.</li>';
     return;
@@ -117,7 +117,7 @@ function renderList() {
     return `<li tabindex="0" data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
       <div class="nm">${esc(it.n)}${it.route ? '<span class="tag">ski route</span>' : ''}</div>
       <div class="sub">${where}</div>
-      <div class="when">${chip(rd.level)} ${d.i ? `most exposed <b>${win(d.w)}</b>` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
+      <div class="when">${chip(rd.level)} ${d.i ? `most exposed ${win(d.w)}${d.w ? ' (estimate)' : ''}` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
       <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
   }).join('') || '<li class="empty">Nothing matches.</li>';
   if (all.length > its.length) list.innerHTML += `<li tabindex="0" class="more">Showing ${its.length} of ${all.length.toLocaleString('en')}. Show 150 more</li>`;
