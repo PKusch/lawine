@@ -338,6 +338,13 @@ async function readOfficial() {
   if (touched) { renderStale(); renderAll(); }
 }
 
+/* A tab left open overnight must not go on calling yesterday "Today": start afresh on a new day. */
+let lastRead = Date.now();
+function refresh() {
+  if (Lib.todayInAustria() !== TODAY) { location.replace(location.pathname); return; }
+  if (Date.now() - lastRead > 20 * 60000) { lastRead = Date.now(); readOfficial(); }
+}
+
 function renderAll() {
   document.querySelectorAll('.tabs button').forEach((b) => {
     b.classList.toggle('on', b.dataset.tab === state.tab);
@@ -403,7 +410,8 @@ async function start() {
   if (state.sel && state.sel.lat) map.setView([state.sel.lat, state.sel.lon], state.sel.d ? 12 : 10);
   renderAll();
   readOfficial();
-  setInterval(readOfficial, 30 * 60000);
+  setInterval(refresh, 30 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
 
 start().catch((err) => {
