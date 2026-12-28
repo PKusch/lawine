@@ -19,6 +19,7 @@ from shapely.geometry import mapping, shape
 from . import features, physics, snowsim, sources, starter, terrain, train
 
 WEB = sources.ROOT / "web" / "data"
+RECORD = sources.ROOT / "data" / "outlook_record.json"
 ACCIDENTS = sources.ROOT / "data" / "accident_check.json"
 DAYS = 5
 LEVEL_WEIGHT = {1: 0.25, 2: 0.5, 3: 1.0, 4: 2.0, 5: 4.0}   # danger roughly doubles per level
@@ -282,6 +283,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
            "weather_made": sources.forecast_made().isoformat(timespec="minutes"),
            "dates": [str(d) for d in dates], "bands": terrain.BANDS, "aspects": terrain.ASPECTS,
            "level_names": LEVEL_NAME, "regions": region_out, "pistes": pistes, "peaks": peaks, "metrics": metrics,
+           "record": json.loads(RECORD.read_text()) if RECORD.exists() else None,
            "accidents": json.loads(ACCIDENTS.read_text()) if ACCIDENTS.exists() else None}
     WEB.mkdir(parents=True, exist_ok=True)
     (WEB / "forecast.json").write_text(json.dumps(out, separators=(",", ":")))

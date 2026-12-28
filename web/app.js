@@ -194,6 +194,18 @@ function renderDetail() {
 
 function pct(v) { return (v * 100).toFixed(0) + '%'; }
 
+/* How the outlooks shown on this page really turned out. */
+function recordText(rec) {
+  const rows = rec ? Object.entries(rec.by_lead_day) : [];
+  if (!rows.length) return '';
+  const days = Math.max(...rows.map(([, v]) => v.days));
+  return `<h2>How this winter's outlooks turned out</h2>
+    <p>Every outlook on this page is saved when it is made and compared with the official level later. Started on ${esc(rec.first)}.
+      ${days < 20 ? `<b>Only ${days} day${days === 1 ? '' : 's'} so far: too few to judge.</b>` : ''}</p>
+    <table><tr><th>Looking ahead</th><th>Model</th><th>Stays as last known</th><th>Model too low</th><th>Days</th></tr>
+      ${rows.map(([k, v]) => `<tr><td>${k} day${k === '1' ? '' : 's'}</td><td>${pct(v.model)}</td><td>${pct(v.stays_the_same)}</td><td>${pct(v.too_low)}</td><td>${v.days}</td></tr>`).join('')}</table>`;
+}
+
 function accidentText(a) {
   if (!a) return '';
   const row = (name, s) => `<tr><td>${name}</td><td>${pct(s.score)}</td><td>${pct(s.low)} to ${pct(s.high)}</td><td>${s.n}</td></tr>`;
@@ -238,6 +250,7 @@ function renderAbout() {
     <table><tr><th>Looking ahead</th><th>Model</th><th>Same as today</th><th>Model too low</th></tr>${lead}</table>
     <p class="sub">The look-ahead test used the weather forecast issued close to each day, so real four-day forecasts will do somewhat worse than this table.</p>
     <p class="sub">Measured snow depth from ${'GeoSphere Austria'} stations, the weather model's snow depth and the snow-layer simulation were each tested by leaving them out. None of them changed the score by more than a fraction of a point. Wind and temperature measured at high stations were tried too and made no difference (${pct(m.tried_and_left_out['station wind and temperature'].with.exact)} with, ${pct(m.tried_and_left_out['station wind and temperature'].without.exact)} without), so the model does not use them.</p>
+    ${recordText(D.record)}
     ${accidentText(D.accidents)}
     <h2>What it cannot do</h2>
     <ul>
