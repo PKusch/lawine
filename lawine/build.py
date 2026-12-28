@@ -234,6 +234,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
                 "bands": [round(float(v / (band.max() or 1)), 2) for v in band],
                 "sim": snowsim.describe(F[row[d], sim0:sim0 + len(snowsim.NAMES)]),
                 "highlights": official["highlights"] if official else "",
+                "published": official["published"] if official else None,
                 "problems": [{"type": p_["type"], "aspects": p_["aspects"], "lower": p_["lower"], "upper": p_["upper"]}
                              for p_ in (official["problems"] if official else [])],
             })

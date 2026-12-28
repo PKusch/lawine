@@ -163,5 +163,11 @@ const Lib = {
     if (rec.problems.length) day.main = rec.problems[0].type;
     return before;
   },
+
+  /* "published 28 Dec, 17:00", in Austrian time. */
+  publishedText(iso) {
+    if (!iso || Number.isNaN(Date.parse(iso))) return '';
+    return 'published ' + new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Vienna', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

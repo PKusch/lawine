@@ -128,3 +128,9 @@ test('an old page with live official levels says exactly what is old', () => {
   assert.match(Lib.staleNote(dates, '2027-01-05', true), /has run out/);
   assert.equal(Lib.staleNote(dates, '2026-12-25', true), '');
 });
+
+test('the time a bulletin came out is given in Austrian time', () => {
+  assert.equal(Lib.publishedText('2026-12-28T16:00:00+00:00'), 'published 28 Dec, 17:00');
+  assert.equal(Lib.publishedText(null), '');
+  assert.equal(Lib.publishedText('soon'), '');
+});

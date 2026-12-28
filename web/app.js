@@ -178,7 +178,7 @@ function renderDetail() {
   box.hidden = false;
   box.innerHTML = `<button class="close" aria-label="Close">×</button><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div>
     <div class="week">${week}</div>${scope}${text}
-    <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? '(official bulletin)' : '(model outlook, no official bulletin for this day yet)'}${Lib.changeText(levelBefore(r), d.level) ? `, ${Lib.changeText(levelBefore(r), d.level).slice(2)} the day before` : ''}.
+    <p>${chip(d.level)} <b>${esc(D.level_names[d.level])}</b> in ${esc(r.name)} ${official ? `(official bulletin${d.published ? ', ' + Lib.publishedText(d.published) : ''})` : '(model outlook, no official bulletin for this day yet)'}${Lib.changeText(levelBefore(r), d.level) ? `, ${Lib.changeText(levelBefore(r), d.level).slice(2)} the day before` : ''}.
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. Weather that day: ${esc(d.why)}.</p>
     <p class="sub">Level ${d.level} means: ${MEANING[d.level]}</p>
     ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper))}</li>`).join('')}</ul>` : ''}
