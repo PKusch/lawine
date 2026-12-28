@@ -122,3 +122,9 @@ test('a live official level replaces the outlook and scales the exposure', () =>
   assert.equal(Lib.rescale(100, 1, 5, 400), 100);
   assert.equal(Lib.rescale(0, 1, 5, 400), 0);
 });
+
+test('an old page with live official levels says exactly what is old', () => {
+  assert.match(Lib.staleNote(dates, '2026-12-26', true), /today are the current official ones.*made yesterday/);
+  assert.match(Lib.staleNote(dates, '2027-01-05', true), /has run out/);
+  assert.equal(Lib.staleNote(dates, '2026-12-25', true), '');
+});

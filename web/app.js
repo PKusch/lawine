@@ -304,6 +304,15 @@ function readAddress() {
   state.sel = want.name ? Lib.findSpot(from, want) : regionById[want.region] || null;
 }
 
+function renderStale() {
+  const k = D.dates.indexOf(TODAY);
+  const official = k >= 0 && D.regions.every((r) => r.days[k].source === 'official');
+  const note = Lib.staleNote(D.dates, TODAY, official);
+  $('#stale').hidden = !note;
+  $('#stale').textContent = note;
+  $('#stale').classList.toggle('mild', official);
+}
+
 /* Official levels straight from the warning services, so they do not wait for the next build of this page.
    If that fails, the page keeps what it was built with. */
 async function readOfficial() {
@@ -326,7 +335,7 @@ async function readOfficial() {
       }));
     } catch { /* offline or not published yet */ }
   }))));
-  if (touched) renderAll();
+  if (touched) { renderStale(); renderAll(); }
 }
 
 function renderAll() {
@@ -342,9 +351,7 @@ async function start() {
   const [fc, geo] = await Promise.all([get('data/forecast.json'), get('data/regions.geojson')]);
   D = fc;
   state.day = Lib.startDay(D.dates, TODAY);
-  const stale = Lib.staleNote(D.dates, TODAY);
-  $('#stale').hidden = !stale;
-  $('#stale').textContent = stale;
+  renderStale();
   $('#updated').textContent = `· updated ${new Date(D.generated).toLocaleString('en-GB', { timeZone: 'Europe/Vienna', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (Austrian time)${Lib.oldWeather(D.generated, D.weather_made)}`;
   D.regions.forEach((r) => { regionById[r.id] = r; r.r = r.id; });
   readAddress();

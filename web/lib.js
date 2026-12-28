@@ -26,11 +26,12 @@ const Lib = {
   },
 
   /* A warning when the forecast was not made today. Empty when it is fresh. */
-  staleNote(dates, todayIso) {
+  staleNote(dates, todayIso, officialToday = false) {
     const age = Lib.daysBetween(dates[0], todayIso);
     if (age <= 0) return '';
     const made = age === 1 ? 'yesterday' : `${age} days ago`;
     if (todayIso > dates[dates.length - 1]) return `This forecast was made ${made} and has run out. Do not use it. Read the official bulletin.`;
+    if (officialToday) return `The danger levels for today are the current official ones. The weather, the outlook and the exposure numbers were made ${made}.`;
     return `This forecast was made ${made}. Newer official levels may differ from what you see here.`;
   },
 
