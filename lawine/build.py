@@ -11,6 +11,7 @@ import json
 import pickle
 import re
 import sys
+from collections import Counter
 
 import numpy as np
 import shapely
@@ -94,6 +95,14 @@ def day_field(sub: dict, official: dict | None, old: np.ndarray, level: int, ref
 def level_on(bulletins: dict, day: dt.date, rid: str) -> int | None:
     """The official level of a region on a day, or None if it was not rated."""
     return bulletins.get(day, {}).get(rid, {}).get("level")
+
+
+def one_spelling(areas: list[str]) -> dict[str, str]:
+    """{spelling: most used spelling} for ski areas written in two ways, such as with and without a hyphen."""
+    groups: dict[str, Counter] = {}
+    for a in areas:
+        groups.setdefault(re.sub(r"[\W_]+", "", a.lower()), Counter())[a] += 1
+    return {a: c.most_common(1)[0][0] for c in groups.values() for a in c}
 
 
 def run_name(name: str) -> str:
@@ -260,11 +269,12 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
             out.append({"i": int(round(idx)), "w": physics.window(e, HOURS)})
         return out
 
+    area = one_spelling([p["area"] for p in ter["pistes"] if p["area"]])
     pistes = []
     for p in ter["pistes"]:
         if p["region"] not in levels_by_region:
             continue
-        pistes.append({"n": run_name(p["name"]), "a": p["area"], "r": p["region"], "lat": p["lat"], "lon": p["lon"],
+        pistes.append({"n": run_name(p["name"]), "a": area.get(p["area"], p["area"]), "r": p["region"], "lat": p["lat"], "lon": p["lon"],
                        "top": p["top_m"], "bot": p["bottom_m"], "len": p["length_m"], "ha": p["steep_above_ha"],
                        "route": p.get("route", False), "d": score(p, 400.0)})
     peaks = []

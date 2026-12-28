@@ -672,3 +672,8 @@ def test_days_without_a_bulletin_yet_are_not_graded():
     from lawine import record
     o = {"dates": ["2026-12-01", "2026-12-02"], "levels": {"A": {"shown": [2, 2], "model": [2, 2], "official_days": 1}}}
     assert record.grade([o], lambda d: {"A": {"level": 2}}, dt.date(2026, 12, 1)) == {}
+
+
+def test_a_ski_area_written_two_ways_gets_its_usual_spelling():
+    m = build.one_spelling(["St Johann", "St Johann", "St. Johann", "Obertauern"])
+    assert m == {"St Johann": "St Johann", "St. Johann": "St Johann", "Obertauern": "Obertauern"}
