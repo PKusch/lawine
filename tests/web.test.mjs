@@ -150,3 +150,11 @@ test('levels by height are listed highest first', () => {
     [[3, 'above 2000 m in the afternoon'], [1, 'at all heights in the morning']]);
   assert.deepEqual(Lib.byHeight(Lib.readBulletin(example)['AT-07-02'].ratings), [[4, 'above the treeline'], [2, 'below the treeline']]);
 });
+
+test('the level at the height of a summit', () => {
+  const two = [{ level: 2, lower: null, upper: '2400' }, { level: 3, lower: '2400', upper: null }];
+  assert.equal(Lib.levelAt(two, 1900), 2);
+  assert.equal(Lib.levelAt(two, 2400), 3);
+  assert.equal(Lib.levelAt([{ level: 4, lower: 'treeline', upper: null }, { level: 2, lower: null, upper: 'treeline' }], 2500), null);
+  assert.equal(Lib.levelAt([], 2500), null);
+});

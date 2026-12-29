@@ -188,5 +188,13 @@ const Lib = {
   },
 
   partOfDay(period) { return { earlier: ' in the morning', later: ' in the afternoon' }[period] || ''; },
+
+  /* The bulletin's level at one height, or null if it does not say (limits such as "treeline" have no number). */
+  levelAt(ratings, metres) {
+    const rs = ratings || [];
+    if (rs.some((r) => [r.lower, r.upper].some((v) => v && Number.isNaN(+v)))) return null;
+    const here = rs.filter((r) => metres >= +(r.lower || 0) && metres < +(r.upper || 9999));
+    return here.length ? Math.max(...here.map((r) => r.level)) : null;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

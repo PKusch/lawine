@@ -174,6 +174,8 @@ function renderDetail() {
       : '<div class="scope"><b>On this piste:</b> while it is open you are not in the danger shown here. The lift company has checked the slopes above it and made them safe. If it is closed, or you leave the marked edge, the danger level applies in full.</div>';
   } else if (it.ele) {
     scope = '<div class="scope"><b>On this mountain:</b> this is open terrain. The danger level applies in full.</div>';
+    const here = Lib.levelAt(d.ratings, it.ele);
+    if (here && here !== d.level) text += `<p>At the height of this summit the bulletin gives ${chip(here)}, not ${chip(d.level)}.</p>`;
   }
   box.hidden = false;
   box.innerHTML = `<button class="close" aria-label="Close">×</button><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div>
