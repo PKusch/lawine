@@ -57,6 +57,11 @@ def half_levels(official: dict | None) -> list[int] | None:
     return [am, pm] if am and pm and am != pm else None
 
 
+def page_ratings(official: dict | None) -> list[dict]:
+    """The bulletin's own levels by height and part of the day, for the page to show."""
+    return [{k: r[k] for k in ("level", "lower", "upper", "period")} for r in (official or {}).get("ratings", [])]
+
+
 def band_levels(level: int, official: dict | None, ref_m: float) -> np.ndarray:
     """Danger level per height band."""
     out = np.full(len(terrain.BANDS), float(level))
@@ -238,6 +243,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
             days_out.append({
                 "level": level, "source": "official" if official else "model", "model_level": m_level,
                 "halves": half_levels(official),
+                "ratings": page_ratings(official),
                 "curve": [round(float(v), 2) for v in curve],
                 "window": physics.window(curve, HOURS), "main": main, "why": why,
                 "aspects": [round(float(v / (asp.max() or 1)), 2) for v in asp],

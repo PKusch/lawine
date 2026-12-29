@@ -677,3 +677,9 @@ def test_days_without_a_bulletin_yet_are_not_graded():
 def test_a_ski_area_written_two_ways_gets_its_usual_spelling():
     m = build.one_spelling(["St Johann", "St Johann", "St. Johann", "Obertauern"])
     assert m == {"St Johann": "St Johann", "St. Johann": "St Johann", "Obertauern": "Obertauern"}
+
+
+def test_the_page_gets_the_bulletins_levels_by_height():
+    rec = {"ratings": [{"level": 3, "lower": "2400", "upper": None, "period": "all_day"}]}
+    assert build.page_ratings(rec) == rec["ratings"]
+    assert build.page_ratings(None) == []

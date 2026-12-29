@@ -140,3 +140,13 @@ test('tomorrow is only asked for once it can be out', () => {
   assert.deepEqual(Lib.officialDays(new Date('2026-12-28T14:30:00Z')), ['2026-12-28', '2026-12-29']);
   assert.deepEqual(Lib.officialDays(new Date('2026-12-31T20:00:00Z')), ['2026-12-31', '2027-01-01']);
 });
+
+test('levels by height are listed highest first', () => {
+  const two = [{ level: 2, lower: null, upper: '2400', period: 'all_day' }, { level: 3, lower: '2400', upper: null, period: 'all_day' }];
+  assert.deepEqual(Lib.byHeight(two), [[3, 'above 2400 m'], [2, 'below 2400 m']]);
+  assert.deepEqual(Lib.byHeight([{ level: 2, lower: null, upper: null, period: 'all_day' }]), []);
+  assert.deepEqual(Lib.byHeight(undefined), []);
+  assert.deepEqual(Lib.byHeight(Lib.readBulletin(example)['AT-07-01'].ratings),
+    [[3, 'above 2000 m in the afternoon'], [1, 'at all heights in the morning']]);
+  assert.deepEqual(Lib.byHeight(Lib.readBulletin(example)['AT-07-02'].ratings), [[4, 'above the treeline'], [2, 'below the treeline']]);
+});

@@ -134,13 +134,14 @@ const Lib = {
     const LEVELS = { low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 }, out = {};
     for (const b of doc.bulletins || []) {
       const ratings = (b.dangerRatings || []).filter((r) => LEVELS[r.mainValue])
-        .map((r) => ({ level: LEVELS[r.mainValue], period: r.validTimePeriod || 'all_day' }));
+        .map((r) => ({ level: LEVELS[r.mainValue], lower: (r.elevation || {}).lowerBound ?? null,
+          upper: (r.elevation || {}).upperBound ?? null, period: r.validTimePeriod || 'all_day' }));
       if (!ratings.length) continue;
       const half = (h) => Math.max(0, ...ratings.filter((r) => r.period === 'all_day' || r.period === h).map((r) => r.level));
       const am = half('earlier'), pm = half('later');
       const problems = (b.avalancheProblems || []).map((p) => ({ type: p.problemType, aspects: p.aspects || [],
         lower: (p.elevation || {}).lowerBound ?? null, upper: (p.elevation || {}).upperBound ?? null }));
-      const rec = { level: Math.max(...ratings.map((r) => r.level)), halves: am && pm && am !== pm ? [am, pm] : null, problems,
+      const rec = { level: Math.max(...ratings.map((r) => r.level)), halves: am && pm && am !== pm ? [am, pm] : null, ratings, problems,
         highlights: b.highlights || (b.avalancheActivity || {}).highlights || '', published: b.publicationTime || null };
       for (const r of b.regions || []) if (String(r.regionID).startsWith('AT-')) out[r.regionID] = rec;
     }
@@ -158,7 +159,7 @@ const Lib = {
   /* Put a live official rating in place of what the page was built with. Returns the level it had before. */
   putOfficial(day, rec) {
     const before = day.level;
-    Object.assign(day, { level: rec.level, source: 'official', halves: rec.halves, problems: rec.problems,
+    Object.assign(day, { level: rec.level, source: 'official', halves: rec.halves, ratings: rec.ratings, problems: rec.problems,
       highlights: rec.highlights, published: rec.published });
     if (rec.problems.length) day.main = rec.problems[0].type;
     return before;
@@ -177,5 +178,15 @@ const Lib = {
     const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
     return hour >= 15 ? [today, tomorrow] : [today];
   },
+
+  /* The bulletin's levels by height, highest first: [[3, 'above 2400 m'], [2, 'below 2400 m']].
+     Empty when one level holds at all heights. */
+  byHeight(ratings) {
+    const rs = ratings || [];
+    if (!rs.some((r) => r.lower || r.upper) || new Set(rs.map((r) => r.level)).size < 2) return [];
+    return [...rs].sort((a, b) => b.level - a.level).map((r) => [r.level, Lib.heightText(r.lower, r.upper) + Lib.partOfDay(r.period)]);
+  },
+
+  partOfDay(period) { return { earlier: ' in the morning', later: ' in the afternoon' }[period] || ''; },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
