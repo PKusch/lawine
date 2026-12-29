@@ -383,12 +383,19 @@ function refresh() {
   if (Date.now() - lastRead > 20 * 60000) { lastRead = Date.now(); readOfficial(); }
 }
 
+/* Drawing a list again throws away its buttons. Put the keyboard back where it was. */
+function keepFocus(box, draw) {
+  const at = [...box.children].indexOf(document.activeElement);
+  draw();
+  if (at >= 0 && box.children[at]) box.children[at].focus({ preventScroll: true });
+}
+
 function renderAll() {
   document.querySelectorAll('.tabs button').forEach((b) => {
     b.classList.toggle('on', b.dataset.tab === state.tab);
     b.setAttribute('aria-selected', b.dataset.tab === state.tab);
   });
-  renderDays(); renderMap(); renderList(); renderDetail(); writeAddress();
+  keepFocus($('#days'), renderDays); renderMap(); keepFocus($('#list'), renderList); renderDetail(); writeAddress();
 }
 
 async function start() {
@@ -433,7 +440,7 @@ async function start() {
   $('#list').addEventListener('click', (e) => {
     if (e.target.closest('.clear')) { clearFilters(); return; }
     const li = e.target.closest('li'); if (!li) return;
-    if (li.classList.contains('more')) { state.shown += 150; renderList(); } else if (li.dataset.region) select(regionById[li.dataset.region]);
+    if (li.classList.contains('more')) { state.shown += 150; keepFocus($('#list'), renderList); } else if (li.dataset.region) select(regionById[li.dataset.region]);
     else if (li.dataset.i) select($('#list')._items[+li.dataset.i]);
   });
   $('#list').addEventListener('keydown', (e) => {
