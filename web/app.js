@@ -353,11 +353,12 @@ function renderStale() {
 async function readOfficial() {
   const ask = Lib.officialDays();
   const provinces = [...new Set(D.regions.map((r) => r.id.slice(0, 5)))];
-  let touched = false;
+  let touched = false, failed = 0;
   await Promise.all(D.dates.flatMap((date, k) => (!ask.includes(date) ? [] : provinces.map(async (p) => {
     try {
       const res = await fetch(`https://static.avalanche.report/eaws_bulletins/${date}/${date}-${p}.json`, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok) return;
+      if (res.status === 404) return;                                // not published yet
+      if (!res.ok) throw new Error(res.status);
       const recs = Lib.readBulletin(await res.json());
       const moved = {};
       D.regions.filter((r) => r.id.startsWith(p) && recs[r.id]).forEach((r) => {
@@ -368,8 +369,10 @@ async function readOfficial() {
       [[D.pistes, 400], [D.peaks, 800]].forEach(([list, scale]) => list.forEach((x) => {
         if (moved[x.r]) x.d[k].i = Lib.rescale(x.d[k].i, ...moved[x.r], scale);
       }));
-    } catch { /* offline or not published yet */ }
+    } catch { failed += 1; }
   }))));
+  const at = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' });
+  $('#checked').textContent = failed ? `· the official levels could not all be checked at ${at}, they may be older` : `· official levels checked at ${at}`;
   if (touched) { renderStale(); renderAll(); }
 }
 
