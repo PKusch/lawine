@@ -112,6 +112,9 @@ function renderList() {
   $('#filters').hidden = state.tab === 'about';
   $('#routes-wrap').hidden = state.tab !== 'pistes';
   $('#near-wrap').hidden = state.tab !== 'pistes' && state.tab !== 'peaks';
+  const pistes = state.tab === 'pistes';                             // only pistes belong to a ski area
+  $('#search').placeholder = pistes ? 'Run or ski area' : state.tab === 'peaks' ? 'Summit or region' : 'Region';
+  if (pistes) $('#search').setAttribute('list', 'areas'); else $('#search').removeAttribute('list');
   if (state.tab === 'about') return renderAbout();
   if (state.tab === 'regions') {
     const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && Lib.matches(state.q, r.name))
