@@ -307,9 +307,9 @@ function select(it) {
   if (it && (box.top < 0 || box.top > innerHeight - 120)) $('#detail').scrollIntoView({ block: 'start' });
 }
 
-function writeAddress() {
+function writeAddress(date = D.dates[state.day]) {
   const s = state.sel;
-  history.replaceState(null, '', Lib.toHash({ date: D.dates[state.day], tab: state.tab, region: s && s.r, name: s && s.d ? s.n : null, at: s && s.d ? Lib.spot(s) : null }));
+  history.replaceState(null, '', Lib.toHash({ date, tab: state.tab, region: s && s.r, name: s && s.d ? s.n : null, at: s && s.d ? Lib.spot(s) : null }));
 }
 
 function readAddress() {
@@ -358,7 +358,7 @@ async function readOfficial() {
 /* A tab left open overnight must not go on calling yesterday "Today": start afresh on a new day. */
 let lastRead = Date.now();
 function refresh() {
-  if (Lib.todayInAustria() !== TODAY) { location.replace(location.pathname); return; }
+  if (Lib.todayInAustria() !== TODAY) { writeAddress(null); location.reload(); return; }     // same view, new day
   if (Date.now() - lastRead > 20 * 60000) { lastRead = Date.now(); readOfficial(); }
 }
 
