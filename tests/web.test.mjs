@@ -165,3 +165,11 @@ test('a warning for half the day says which half', () => {
   assert.equal(Lib.partOfDay('all_day'), '');
   assert.equal(Lib.partOfDay(undefined), '');
 });
+
+test('the trend from the bulletin is read in both forms the files use', () => {
+  assert.equal(Lib.readBulletin(example)['AT-07-01'].trend, 'steady');
+  assert.equal(Lib.readBulletin(example)['AT-07-02'].trend, null);
+  const one = { bulletins: [{ ...example.bulletins[0], tendency: { tendencyType: 'increasing' } }] };
+  assert.match(Lib.trendText(Lib.readBulletin(one)['AT-07-01'].trend), /to rise/);
+  assert.equal(Lib.trendText(null), '');
+});

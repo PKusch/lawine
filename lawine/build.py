@@ -244,6 +244,7 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
                 "level": level, "source": "official" if official else "model", "model_level": m_level,
                 "halves": half_levels(official),
                 "ratings": page_ratings(official),
+                "trend": official["tendency"] if official else None,
                 "curve": [round(float(v), 2) for v in curve],
                 "window": physics.window(curve, HOURS), "main": main, "why": why,
                 "aspects": [round(float(v / (asp.max() or 1)), 2) for v in asp],

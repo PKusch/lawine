@@ -142,7 +142,8 @@ const Lib = {
       const problems = (b.avalancheProblems || []).map((p) => ({ type: p.problemType, aspects: p.aspects || [], period: p.validTimePeriod || 'all_day',
         lower: (p.elevation || {}).lowerBound ?? null, upper: (p.elevation || {}).upperBound ?? null }));
       const rec = { level: Math.max(...ratings.map((r) => r.level)), halves: am && pm && am !== pm ? [am, pm] : null, ratings, problems,
-        highlights: b.highlights || (b.avalancheActivity || {}).highlights || '', published: b.publicationTime || null };
+        highlights: b.highlights || (b.avalancheActivity || {}).highlights || '', published: b.publicationTime || null,
+        trend: ([].concat(b.tendency || [])[0] || {}).tendencyType || null };
       for (const r of b.regions || []) if (String(r.regionID).startsWith('AT-')) out[r.regionID] = rec;
     }
     return out;
@@ -160,7 +161,7 @@ const Lib = {
   putOfficial(day, rec) {
     const before = day.level;
     Object.assign(day, { level: rec.level, source: 'official', halves: rec.halves, ratings: rec.ratings, problems: rec.problems,
-      highlights: rec.highlights, published: rec.published });
+      highlights: rec.highlights, published: rec.published, trend: rec.trend });
     if (rec.problems.length) day.main = rec.problems[0].type;
     return before;
   },
@@ -195,6 +196,12 @@ const Lib = {
     if (rs.some((r) => [r.lower, r.upper].some((v) => v && Number.isNaN(+v)))) return null;
     const here = rs.filter((r) => metres >= +(r.lower || 0) && metres < +(r.upper || 9999));
     return here.length ? Math.max(...here.map((r) => r.level)) : null;
+  },
+
+  /* What the warning service expects after this day. */
+  trendText(trend) {
+    return { increasing: 'After this day the warning service expects the danger to rise.', steady: 'After this day the warning service expects little change.',
+      decreasing: 'After this day the warning service expects the danger to fall.' }[trend] || '';
   },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

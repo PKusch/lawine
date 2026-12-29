@@ -186,6 +186,7 @@ function renderDetail() {
     <p class="sub">Level ${d.level} means: ${MEANING[d.level]}</p>
     ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper) + Lib.partOfDay(p.period))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
+    ${Lib.trendText(d.trend) ? `<p>${Lib.trendText(d.trend)}</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
     <div class="charts"><figure><figcaption>Region through the day (hours). ${d.window ? `Shaded: most critical ${win(d.window)}` : 'About the same all day'}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
