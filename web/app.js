@@ -316,7 +316,7 @@ function readAddress() {
   const want = Lib.fromHash(location.hash);
   if (want.tab) state.tab = want.tab;
   if (D.dates.includes(want.date)) state.day = D.dates.indexOf(want.date);
-  if (!want.region) return;
+  if (!want.region) { state.sel = null; return; }
   const from = state.tab === 'peaks' ? D.peaks : D.pistes;
   state.sel = want.name ? Lib.findSpot(from, want) : regionById[want.region] || null;
 }
@@ -427,6 +427,7 @@ async function start() {
     } if (e.target.closest('.close')) { state.sel = null; renderAll(); } });
   if (state.sel && state.sel.lat) map.setView([state.sel.lat, state.sel.lon], state.sel.d ? 12 : 10);
   renderAll();
+  window.addEventListener('hashchange', () => { readAddress(); select(state.sel); });   // a link opened in this same tab
   readOfficial();
   setInterval(refresh, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
