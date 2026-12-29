@@ -435,6 +435,7 @@ async function start() {
   $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
   $('#hour').addEventListener('input', (e) => {
     state.hour = +e.target.value; $('#hourlabel').textContent = state.hour < 0 ? 'whole day' : hh(state.hour);
+    e.target.setAttribute('aria-valuetext', $('#hourlabel').textContent);
     renderMap(); renderDetail();
   });
   $('#list').addEventListener('click', (e) => {
