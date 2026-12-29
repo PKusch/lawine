@@ -184,7 +184,7 @@ function renderDetail() {
       Main problem: <b>${esc(PROBLEM[d.main] || d.main)}</b>. Weather that day: ${esc(d.why)}.</p>
     ${Lib.byHeight(d.ratings).length ? `<p>By height: ${Lib.byHeight(d.ratings).map(([l, where]) => `${chip(l)} ${esc(where)}`).join(', ')}.</p>` : ''}
     <p class="sub">Level ${d.level} means: ${MEANING[d.level]}</p>
-    ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper))}</li>`).join('')}</ul>` : ''}
+    ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper) + Lib.partOfDay(p.period))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}

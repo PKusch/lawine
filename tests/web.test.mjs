@@ -103,7 +103,7 @@ test('the page reads an official bulletin', () => {
   assert.deepEqual(Object.keys(got), ['AT-07-01', 'AT-07-02']);
   assert.equal(got['AT-07-01'].level, 3);
   assert.deepEqual(got['AT-07-01'].halves, [1, 3]);
-  assert.deepEqual(got['AT-07-01'].problems, [{ type: 'wet_snow', aspects: ['S', 'SE'], lower: null, upper: '2600' }]);
+  assert.deepEqual(got['AT-07-01'].problems, [{ type: 'wet_snow', aspects: ['S', 'SE'], period: 'later', lower: null, upper: '2600' }]);
   assert.equal(got['AT-07-02'].level, 4);
   assert.equal(got['AT-07-02'].halves, null);
   assert.deepEqual(Lib.readBulletin({}), {});
@@ -157,4 +157,11 @@ test('the level at the height of a summit', () => {
   assert.equal(Lib.levelAt(two, 2400), 3);
   assert.equal(Lib.levelAt([{ level: 4, lower: 'treeline', upper: null }, { level: 2, lower: null, upper: 'treeline' }], 2500), null);
   assert.equal(Lib.levelAt([], 2500), null);
+});
+
+test('a warning for half the day says which half', () => {
+  assert.equal(Lib.partOfDay('later'), ' in the afternoon');
+  assert.equal(Lib.partOfDay('earlier'), ' in the morning');
+  assert.equal(Lib.partOfDay('all_day'), '');
+  assert.equal(Lib.partOfDay(undefined), '');
 });

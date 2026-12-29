@@ -139,7 +139,7 @@ const Lib = {
       if (!ratings.length) continue;
       const half = (h) => Math.max(0, ...ratings.filter((r) => r.period === 'all_day' || r.period === h).map((r) => r.level));
       const am = half('earlier'), pm = half('later');
-      const problems = (b.avalancheProblems || []).map((p) => ({ type: p.problemType, aspects: p.aspects || [],
+      const problems = (b.avalancheProblems || []).map((p) => ({ type: p.problemType, aspects: p.aspects || [], period: p.validTimePeriod || 'all_day',
         lower: (p.elevation || {}).lowerBound ?? null, upper: (p.elevation || {}).upperBound ?? null }));
       const rec = { level: Math.max(...ratings.map((r) => r.level)), halves: am && pm && am !== pm ? [am, pm] : null, ratings, problems,
         highlights: b.highlights || (b.avalancheActivity || {}).highlights || '', published: b.publicationTime || null };
