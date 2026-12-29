@@ -173,3 +173,9 @@ test('the trend from the bulletin is read in both forms the files use', () => {
   assert.match(Lib.trendText(Lib.readBulletin(one)['AT-07-01'].trend), /to rise/);
   assert.equal(Lib.trendText(null), '');
 });
+
+test('an empty list names the filters that are on', () => {
+  assert.equal(Lib.nothingText({ q: ' xyz ', province: 'Tirol', near: { lat: 47 }, noRoutes: true }),
+    'Nothing found for "xyz", in Tirol, within 15 km of you, without ski routes.');
+  assert.equal(Lib.nothingText({ q: '', province: '', near: null, noRoutes: false }), 'Nothing to show.');
+});

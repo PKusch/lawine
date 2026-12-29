@@ -203,5 +203,11 @@ const Lib = {
     return { increasing: 'After this day the warning service expects the danger to rise.', steady: 'After this day the warning service expects little change.',
       decreasing: 'After this day the warning service expects the danger to fall.' }[trend] || '';
   },
+
+  /* Why a list is empty, in words: every filter that is on. */
+  nothingText({ q, province, near, noRoutes }) {
+    const on = [q && q.trim() ? `for "${q.trim()}"` : '', province ? `in ${province}` : '', near ? 'within 15 km of you' : '', noRoutes ? 'without ski routes' : ''].filter(Boolean);
+    return on.length ? `Nothing found ${on.join(', ')}.` : 'Nothing to show.';
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

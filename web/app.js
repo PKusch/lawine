@@ -90,6 +90,21 @@ function items() {
   }).sort((a, b) => b.d[state.day].i - a.d[state.day].i || b.ha - a.ha);
 }
 
+/* An empty list says which filters are on and offers to clear them. */
+function nothing() {
+  const places = state.tab !== 'regions';
+  const text = Lib.nothingText({ q: state.q, province: state.province, near: places && state.me, noRoutes: state.tab === 'pistes' && !state.routes });
+  return `<li class="empty">${esc(text)}<br><button class="copy clear">Show everything again</button></li>`;
+}
+
+function clearFilters() {
+  state.q = $('#search').value = '';
+  state.province = $('#province').value = '';
+  state.routes = $('#routes').checked = true;
+  if (state.me) nearMe(); else renderAll();
+  showProvince();
+}
+
 function renderList() {
   const list = $('#list');
   $('#about').hidden = state.tab !== 'about';
@@ -107,7 +122,7 @@ function renderList() {
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
         <div class="when">${[Lib.changeText(levelBefore(r), d.level)].filter(Boolean).map((t) => `<b>${t}</b> · `).join('')}Most critical ${win(d.window)}${d.window ? ' (estimate)' : ''}${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
         <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
-    }).join('') || '<li class="empty">Nothing matches.</li>';
+    }).join('') || nothing();
     return;
   }
   const all = items(), its = all.slice(0, state.shown);
@@ -119,7 +134,7 @@ function renderList() {
       <div class="sub">${where}</div>
       <div class="when">${chip(rd.level)} ${d.i ? `most exposed ${win(d.w)}${d.w ? ' (estimate)' : ''}` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
       <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
-  }).join('') || '<li class="empty">Nothing matches.</li>';
+  }).join('') || nothing();
   if (all.length > its.length) list.innerHTML += `<li tabindex="0" class="more">Showing ${its.length} of ${all.length.toLocaleString('en')}. Show 150 more</li>`;
   list._items = its;
 }
@@ -410,6 +425,7 @@ async function start() {
     renderMap(); renderDetail();
   });
   $('#list').addEventListener('click', (e) => {
+    if (e.target.closest('.clear')) { clearFilters(); return; }
     const li = e.target.closest('li'); if (!li) return;
     if (li.classList.contains('more')) { state.shown += 150; renderList(); } else if (li.dataset.region) select(regionById[li.dataset.region]);
     else if (li.dataset.i) select($('#list')._items[+li.dataset.i]);
