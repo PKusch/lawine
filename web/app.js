@@ -171,6 +171,7 @@ function roseSvg(vals) {
 
 function renderDetail() {
   const box = $('#detail');
+  document.title = (state.sel ? state.sel.n || state.sel.name : 'Lawine') + (state.sel ? ' · Lawine' : ': avalanche outlook for Austria');
   if (!state.sel) { box.hidden = true; return; }
   const it = state.sel, r = regionById[it.r || it.id], d = r.days[state.day];
   const isRegion = !it.d;
