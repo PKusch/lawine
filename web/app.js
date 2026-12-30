@@ -136,7 +136,7 @@ function renderList() {
     const where = state.tab === 'peaks' ? `${it.ele} m · ${esc(r.name)}` : `${esc(it.a || r.name)} · ${it.top} to ${it.bot} m`;
     return `<li tabindex="0" data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
       <div class="nm">${esc(it.n)}${it.route ? '<span class="tag">ski route</span>' : ''}</div>
-      <div class="sub">${where}</div>
+      <div class="sub">${where}${state.me ? ` · ${Lib.awayText(state.me, it)}` : ''}</div>
       <div class="when">${chip(level)} ${d.i ? `most exposed ${win(d.w)}${d.w ? ' (estimate)' : ''}` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
       <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
   }).join('') || nothing();

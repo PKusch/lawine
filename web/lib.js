@@ -214,5 +214,12 @@ const Lib = {
   levelText(day) {
     return Lib.byHeight(day.ratings).map(([l, where]) => `${l} ${where}`).join(', ') || String(day.level);
   },
+
+  /* How far something is from the reader, for the "near me" lists. */
+  awayText(me, it) {
+    if (!me) return '';
+    const d = Lib.km(me, it);
+    return d < 1 ? 'less than 1 km away' : `${Math.round(d)} km away`;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

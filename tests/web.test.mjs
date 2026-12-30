@@ -186,3 +186,10 @@ test('the level in one line, with heights when there are two', () => {
   assert.equal(Lib.levelText({ level: 2, ratings: [] }), '2');
   assert.equal(Lib.levelText({ level: 2 }), '2');
 });
+
+test('the distance is given only when the reader shared a position', () => {
+  const me = { lat: 47, lon: 11 };
+  assert.equal(Lib.awayText(null, me), '');
+  assert.equal(Lib.awayText(me, { lat: 47.004, lon: 11 }), 'less than 1 km away');
+  assert.equal(Lib.awayText(me, { lat: 47.09, lon: 11 }), '10 km away');
+});
