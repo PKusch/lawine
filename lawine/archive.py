@@ -121,7 +121,16 @@ def run(days: int, today: dt.date | None = None) -> dict[str, int]:
     return saved
 
 
+def days_wanted(argv: list[str]) -> int:
+    """The number after --days, or 5. Anything else stops with a plain message instead of being ignored."""
+    if not argv:
+        return 5
+    if len(argv) == 2 and argv[0] == "--days" and argv[1].isdigit() and int(argv[1]) > 0:
+        return int(argv[1])
+    raise SystemExit("use: python -m lawine.archive [--days NUMBER], for example --days 7")
+
+
 if __name__ == "__main__":
-    n = int(sys.argv[sys.argv.index("--days") + 1]) if "--days" in sys.argv else 5
+    n = days_wanted(sys.argv[1:])
     saved = run(n)
     print(f"saved {len(saved)} day(s), {sum(saved.values())} station readings")

@@ -736,3 +736,12 @@ def test_a_freshly_buried_layer_reads_naturally():
     row = dict.fromkeys(snowsim.NAMES, 0.0) | {"sim_depth": 90, "sim_weak": 0.6, "sim_slab": 40}
     said = [snowsim.describe((row | {"sim_buried_days": d}).values()) for d in (0, 1, 12)]
     assert said == [f"Weak layer about 40 cm down, buried {w}." for w in ("today", "yesterday", "12 days ago")]
+
+
+def test_the_archive_command_explains_a_wrong_option():
+    from lawine import archive
+    assert archive.days_wanted([]) == 5
+    assert archive.days_wanted(["--days", "7"]) == 7
+    for wrong in (["--days"], ["--days", "x"], ["--days", "0"], ["--day", "7"]):
+        with pytest.raises(SystemExit, match="--days NUMBER"):
+            archive.days_wanted(wrong)
