@@ -209,5 +209,10 @@ const Lib = {
     const on = [q && q.trim() ? `for "${q.trim()}"` : '', province ? `in ${province}` : '', near ? 'within 15 km of you' : '', noRoutes ? 'without ski routes' : ''].filter(Boolean);
     return on.length ? `Nothing found ${on.join(', ')}.` : 'Nothing to show.';
   },
+
+  /* "3 above 2400 m, 2 below 2400 m", or just the level when one holds everywhere. */
+  levelText(day) {
+    return Lib.byHeight(day.ratings).map(([l, where]) => `${l} ${where}`).join(', ') || String(day.level);
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

@@ -179,3 +179,10 @@ test('an empty list names the filters that are on', () => {
     'Nothing found for "xyz", in Tirol, within 15 km of you, without ski routes.');
   assert.equal(Lib.nothingText({ q: '', province: '', near: null, noRoutes: false }), 'Nothing to show.');
 });
+
+test('the level in one line, with heights when there are two', () => {
+  assert.equal(Lib.levelText({ level: 3, ratings: [{ level: 2, lower: null, upper: '2400' }, { level: 3, lower: '2400', upper: null }] }),
+    '3 above 2400 m, 2 below 2400 m');
+  assert.equal(Lib.levelText({ level: 2, ratings: [] }), '2');
+  assert.equal(Lib.levelText({ level: 2 }), '2');
+});

@@ -123,6 +123,7 @@ function renderList() {
       const d = r.days[state.day];
       return `<li tabindex="0" data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
+        ${Lib.byHeight(d.ratings).length ? `<div class="when">Level ${esc(Lib.levelText(d))}</div>` : ''}
         <div class="when">${[Lib.changeText(levelBefore(r), d.level)].filter(Boolean).map((t) => `<b>${t}</b> · `).join('')}Most critical ${win(d.window)}${d.window ? ' (estimate)' : ''}${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
         <div class="idx">${chip(d.level)}${d.source === 'model' ? '<span class="tag">model</span>' : ''}</div></li>`;
     }).join('') || nothing();
@@ -413,7 +414,7 @@ async function start() {
     attribution: 'Map: © OpenStreetMap contributors, SRTM | Style: © OpenTopoMap (CC-BY-SA)' }).addTo(map);
   regionLayer = L.geoJSON(geo, { style: regionStyle, onEachFeature: (f, layer) => {
     layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); else unrated(layer); });
-    layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${r.days[state.day].level}` : 'Not rated by the warning service'; }, { sticky: true });
+    layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${esc(Lib.levelText(r.days[state.day]))}` : 'Not rated by the warning service'; }, { sticky: true });
   } }).addTo(map);
   map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
   markerLayer = L.layerGroup().addTo(map);
