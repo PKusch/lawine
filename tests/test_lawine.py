@@ -729,3 +729,10 @@ def test_a_wrong_request_is_not_repeated_but_a_busy_server_is(monkeypatch):
             sources.http("https://example.org")
         assert len(asked) == times
     assert waits == [5, 10, 15]
+
+
+def test_a_freshly_buried_layer_reads_naturally():
+    from lawine import snowsim
+    row = dict.fromkeys(snowsim.NAMES, 0.0) | {"sim_depth": 90, "sim_weak": 0.6, "sim_slab": 40}
+    said = [snowsim.describe((row | {"sim_buried_days": d}).values()) for d in (0, 1, 12)]
+    assert said == [f"Weak layer about 40 cm down, buried {w}." for w in ("today", "yesterday", "12 days ago")]

@@ -152,8 +152,9 @@ def describe(row) -> str:
     if r["sim_depth"] < 15:
         return "Hardly any snow."
     if r["sim_weak"] >= 0.35 and r["sim_slab"] >= 10:
-        return (f"Weak layer about {r['sim_slab']:.0f} cm down, buried {r['sim_buried_days']:.0f} "
-                f"day{'s' if r['sim_buried_days'] != 1 else ''} ago"
+        days = round(r["sim_buried_days"])
+        when = "today" if days < 1 else "yesterday" if days == 1 else f"{days} days ago"
+        return (f"Weak layer about {r['sim_slab']:.0f} cm down, buried {when}"
                 + (", with fresh snow loaded onto it in the last three days." if r["sim_load3"] >= 10 else "."))
     if r["sim_wet"]:
         return "The surface is wet."
