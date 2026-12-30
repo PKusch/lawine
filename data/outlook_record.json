@@ -1,12 +1,19 @@
 {
  "first": "2026-12-27",
- "outlooks": 3,
+ "outlooks": 4,
  "by_lead_day": {
   "1": {
-   "n": 414,
-   "days": 2,
-   "model": 0.773,
-   "stays_the_same": 0.773,
+   "n": 552,
+   "days": 3,
+   "model": 0.777,
+   "stays_the_same": 0.777,
+   "too_low": 0.018
+  },
+  "2": {
+   "n": 276,
+   "days": 1,
+   "model": 0.685,
+   "stays_the_same": 0.688,
    "too_low": 0.0
   }
  }
