@@ -683,3 +683,19 @@ def test_the_page_gets_the_bulletins_levels_by_height():
     rec = {"ratings": [{"level": 3, "lower": "2400", "upper": None, "period": "all_day"}]}
     assert build.page_ratings(rec) == rec["ratings"]
     assert build.page_ratings(None) == []
+
+
+def test_a_download_cut_off_half_way_leaves_the_old_file(tmp_path, monkeypatch):
+    from pathlib import Path
+    file = tmp_path / "a" / "x.json"
+    sources.save(file, b"old")
+    real = Path.write_bytes
+
+    def cut_off(self, body):
+        real(self, body[:2])
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_bytes", cut_off)
+    with pytest.raises(OSError):
+        sources.save(file, b"brand new")
+    assert file.read_bytes() == b"old"

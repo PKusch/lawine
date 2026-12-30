@@ -53,6 +53,14 @@ def http(url: str, data: bytes | None = None, timeout: int = 180, tries: int = 4
     return None
 
 
+def save(path: Path, body: bytes) -> None:
+    """Write a file whole or not at all, so a download cut off half way is never taken for a finished one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_bytes(body)
+    part.replace(path)
+
+
 def cached(path: Path, fetch, max_age_h: float | None = None) -> bytes | None:
     """Return the file's bytes, fetching it first when missing or too old."""
     if path.exists():
@@ -62,8 +70,7 @@ def cached(path: Path, fetch, max_age_h: float | None = None) -> bytes | None:
     body = fetch()
     if body is None:
         return None
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(body)
+    save(path, body)
     return body
 
 
@@ -242,7 +249,7 @@ def weather_history(key: str, points: dict[str, tuple[float, float, float]],
         for k, d in zip(chunk, docs):
             have[k] = d["daily"]
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(have))
+        save(path, json.dumps(have).encode())
         time.sleep(2)
     return {k: have[k] for k in points}
 
@@ -286,7 +293,7 @@ def weather_forecast(points: dict[str, tuple[float, float, float]], max_age_h: f
             have[k] = {"daily": d["daily"], "hourly": d["hourly"]}
         time.sleep(1)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(have))
+    save(path, json.dumps(have).encode())
     return have
 
 
@@ -303,7 +310,7 @@ def snow_history(key: str, points: dict[str, tuple[float, float, float]],
         for k, d in zip(chunk, docs):
             have[k] = noon_depth(d["hourly"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(have))
+        save(path, json.dumps(have).encode())
         time.sleep(2)
     return {k: have[k] for k in points}
 
@@ -325,7 +332,7 @@ def hourly_past(days: dict[dt.date, dict[str, tuple[float, float, float]]], lead
         with ThreadPoolExecutor(3) as ex:
             for part in ex.map(one, todo[i:i + 20]):
                 have.update(part)
-        path.write_text(json.dumps(have))
+        save(path, json.dumps(have).encode())
     return have
 
 
@@ -371,7 +378,7 @@ def station_history(key: str, ids: list[str], start: dt.date, end: dt.date) -> d
             have[sid] = station_series(days, par) if par else {"time": days, "sd": none, "t": none, "tmax": none,
                                                                "tmin": none, "wind": none, "gust": none}
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(have))
+        save(path, json.dumps(have).encode())
         time.sleep(1)
     return {i: have[i] for i in ids}
 
