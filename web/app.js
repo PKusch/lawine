@@ -131,11 +131,12 @@ function renderList() {
   const all = items(), its = all.slice(0, state.shown);
   list.innerHTML = its.map((it, i) => {
     const d = it.d[state.day], r = regionById[it.r], rd = r.days[state.day];
+    const level = (state.tab === 'peaks' && Lib.levelAt(rd.ratings, it.ele)) || rd.level;
     const where = state.tab === 'peaks' ? `${it.ele} m · ${esc(r.name)}` : `${esc(it.a || r.name)} · ${it.top} to ${it.bot} m`;
     return `<li tabindex="0" data-i="${i}" class="${state.sel === it ? 'sel' : ''}"><span class="rank">${i + 1}</span><div>
       <div class="nm">${esc(it.n)}${it.route ? '<span class="tag">ski route</span>' : ''}</div>
       <div class="sub">${where}</div>
-      <div class="when">${chip(rd.level)} ${d.i ? `most exposed ${win(d.w)}${d.w ? ' (estimate)' : ''}` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
+      <div class="when">${chip(level)} ${d.i ? `most exposed ${win(d.w)}${d.w ? ' (estimate)' : ''}` : it.ha ? 'little loaded steep ground' : 'no steep ground on the height map'}</div></div>
       <div class="idx"><div class="num">${d.i}</div><div class="bar"><i style="width:${d.i}%"></i></div></div></li>`;
   }).join('') || nothing();
   if (all.length > its.length) list.innerHTML += `<li tabindex="0" class="more">Showing ${its.length} of ${all.length.toLocaleString('en')}. Show 150 more</li>`;
