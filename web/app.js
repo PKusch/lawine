@@ -179,7 +179,7 @@ function renderDetail() {
   const sub = isRegion ? `${r.province} · warning region up to ${r.max_m} m`
     : it.ele ? `${it.ele} m · ${r.name}, ${r.province}`
       : `${it.a ? it.a + ' · ' : ''}${r.name} · ${it.top} to ${it.bot} m · ${(it.len / 1000).toFixed(1)} km`;
-  const week = r.days.map((x, i) => `<div class="${x.source}">${chip(x.level)}${dayLabel(D.dates[i]).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</div>`).join('');
+  const week = r.days.map((x, i) => `<button data-day="${i}" class="${x.source}${i === state.day ? ' on' : ''}" aria-pressed="${i === state.day}">${chip(x.level)}${dayLabel(D.dates[i]).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</button>`).join('');
   const official = d.source === 'official';
   let text = '';
   if (!isRegion) {
@@ -451,6 +451,8 @@ async function start() {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel) { state.sel = null; renderAll(); } });
   $('#detail').addEventListener('click', (e) => {
+    const day = e.target.closest('.week button');
+    if (day) { state.day = +day.dataset.day; renderAll(); $(`.week [data-day="${state.day}"]`).focus({ preventScroll: true }); return; }
     const copy = e.target.closest('.copy');
     if (copy) {
       navigator.clipboard.writeText(location.href).then(() => { copy.textContent = 'Link copied'; },
