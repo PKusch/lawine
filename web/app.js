@@ -15,6 +15,7 @@ const MEANING = {
 };
 const state = { day: 0, tab: 'pistes', hour: -1, province: '', q: '', routes: true, sel: null, shown: 150, me: null };
 let TODAY = Lib.todayInAustria();
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');          // no map flights for readers who asked for less motion
 let D, map, regionLayer, markerLayer, regionById = {};
 
 const $ = (s) => document.querySelector(s);
@@ -295,7 +296,7 @@ function nearMe() {
     $('#near').textContent = me ? 'Show all of Austria again' : 'Show what is within 15 km of me';
     $('#near-note').textContent = note;
     renderAll();
-    if (me) map.flyTo([me.lat, me.lon], 10.5, { duration: 0.6 });
+    if (me) map.flyTo([me.lat, me.lon], 10.5, { duration: 0.6, animate: !CALM.matches });
   };
   if (state.me) { done(null, ''); return; }
   if (!navigator.geolocation) { done(null, 'This browser cannot tell where you are.'); return; }
@@ -317,12 +318,12 @@ function showProvince() {
     const r = regionById[l.feature.properties.id];
     if (!state.province || (r && r.province === state.province)) box.extend(l.getBounds());
   });
-  if (box.isValid()) map.flyToBounds(box, { padding: [10, 10], duration: 0.6 });
+  if (box.isValid()) map.flyToBounds(box, { padding: [10, 10], duration: 0.6, animate: !CALM.matches });
 }
 
 function select(it) {
   state.sel = it;
-  if (it && it.lat) map.flyTo([it.lat, it.lon], Math.max(map.getZoom(), it.d ? 12 : 10), { duration: 0.6 });
+  if (it && it.lat) map.flyTo([it.lat, it.lon], Math.max(map.getZoom(), it.d ? 12 : 10), { duration: 0.6, animate: !CALM.matches });
   renderAll();
   const box = $('#detail').getBoundingClientRect();                 // on a phone the panel can open off screen
   if (it && (box.top < 0 || box.top > innerHeight - 120)) $('#detail').scrollIntoView({ block: 'start' });
