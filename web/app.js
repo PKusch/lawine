@@ -250,7 +250,7 @@ function renderAbout() {
   $('#about').innerHTML = `
     <h2>What you are looking at</h2>
     <ul>
-      <li><b>Today and tomorrow:</b> the danger level is the official one from the seven Austrian avalanche warning services. Lawine never changes it. The page reads it live from the services when you open it. Where a bulletin gives two levels by height, the map shows the higher one and the details list both.</li>
+      <li><b>Today and tomorrow:</b> the danger level is the official one from the seven Austrian avalanche warning services. Lawine never changes it. The page reads it live from the services when you open it. Where a bulletin gives two levels by height, the map is coloured by the higher one. The Regions list and the details give both, and the Mountains list uses the level at the summit's height.</li>
       <li><b>The days after:</b> no official bulletin exists yet, so the level comes from a model. It starts from the last official level and only moves it up or down when the weather makes a change likely. It learned from ${m.final_model_rows.toLocaleString('en')} past official ratings. Regions drawn with a dashed outline use the model.</li>
       <li><b>Snow layers:</b> a simple simulation replays the winter's weather day by day and looks for weak layers that later snowfalls have buried.</li>
       <li><b>Time of day:</b> worked out hour by hour from the forecast: fresh snow, wind moving snow onto sheltered slopes, rain, thaw and sun on each slope direction.</li>

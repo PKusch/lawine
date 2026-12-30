@@ -70,7 +70,8 @@ have reached open pistes, but it is rare.
 
 1. **Official level first.** Where the avalanche warning services have published a bulletin,
    Lawine shows their level and never changes it. Many bulletins give two levels, such as 3 above
-   2400 m and 2 below. The map shows the higher one, and the details list both.
+   2400 m and 2 below. The map is coloured by the higher one. The Regions
+   list and the details give both, and the Mountains list uses the level at the summit's height.
 2. **A model for the days after.** It starts from the last official level and asks one
    question: will it go down, stay, or go up? It only moves the level when the weather makes
    a change likely. It learned from 82,821 past official ratings (winter 2022/23 onwards) and
