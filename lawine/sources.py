@@ -43,6 +43,8 @@ def http(url: str, data: bytes | None = None, timeout: int = 180, tries: int = 4
             if e.code == 404:
                 return None
             why = f"{e.code} {e.read(300).decode(errors='replace')}"
+            if e.code in (400, 401, 405, 410, 414):          # our request is wrong: asking again cannot help
+                raise RuntimeError(f"could not fetch {url[:120]}: {why}") from None
             wait = 65 if e.code == 429 else 5 * (attempt + 1)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             why = str(e)

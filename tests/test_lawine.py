@@ -708,3 +708,24 @@ def test_a_broken_bulletin_is_asked_for_again(tmp_path, monkeypatch):
     day, today = dt.date(2026, 1, 5), dt.date(2026, 2, 1)
     assert sources.bulletin("AT-07", day, today) is None
     assert sources.bulletin("AT-07", day, today) == {"bulletins": []}
+
+
+def test_a_wrong_request_is_not_repeated_but_a_busy_server_is(monkeypatch):
+    import io
+    import urllib.error
+    asked, waits = [], []
+
+    def server(code):
+        def answer(req, timeout):
+            asked.append(code)
+            raise urllib.error.HTTPError(req.full_url, code, "", {}, io.BytesIO(b"no"))
+        return answer
+
+    monkeypatch.setattr(sources.time, "sleep", waits.append)
+    for code, times in ((400, 1), (503, 4)):
+        asked.clear()
+        monkeypatch.setattr(sources.urllib.request, "urlopen", server(code))
+        with pytest.raises(RuntimeError):
+            sources.http("https://example.org")
+        assert len(asked) == times
+    assert waits == [5, 10, 15]
