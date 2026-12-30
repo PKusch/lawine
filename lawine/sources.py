@@ -94,6 +94,7 @@ def bulletin(province: str, day: dt.date, today: dt.date | None = None) -> dict 
     try:
         return json.loads(body)
     except json.JSONDecodeError:
+        path.unlink(missing_ok=True)                       # ask again next time instead of keeping a broken file
         return None
 
 

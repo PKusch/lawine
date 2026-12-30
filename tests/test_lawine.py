@@ -699,3 +699,12 @@ def test_a_download_cut_off_half_way_leaves_the_old_file(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         sources.save(file, b"brand new")
     assert file.read_bytes() == b"old"
+
+
+def test_a_broken_bulletin_is_asked_for_again(tmp_path, monkeypatch):
+    answers = [b"<html>try later</html>", b'{"bulletins": []}']
+    monkeypatch.setattr(sources, "CACHE", tmp_path)
+    monkeypatch.setattr(sources, "http", lambda url: answers.pop(0))
+    day, today = dt.date(2026, 1, 5), dt.date(2026, 2, 1)
+    assert sources.bulletin("AT-07", day, today) is None
+    assert sources.bulletin("AT-07", day, today) == {"bulletins": []}
