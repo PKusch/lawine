@@ -71,6 +71,9 @@ function renderMap() {
       markerLayer.addLayer(m);
     });
   }
+  if (state.me) {
+    markerLayer.addLayer(L.circleMarker([state.me.lat, state.me.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#0b5cab', fillOpacity: 1 }).bindTooltip('You are here'));
+  }
   if (map.getZoom() >= 8.5) {                                         // numbers, for readers who cannot tell the colours apart
     D.regions.forEach((r) => markerLayer.addLayer(L.marker([r.lat, r.lon], { interactive: false, keyboard: false, zIndexOffset: -1000,
       icon: L.divIcon({ className: 'lv', html: String(r.days[state.day].level), iconSize: [22, 22] }) })));
