@@ -431,10 +431,10 @@ async function start() {
   document.querySelector('.tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     state.tab = b.dataset.tab; state.sel = null; state.shown = 150;
-    renderAll();
+    renderAll(); $('#list').scrollTop = 0;
   });
-  $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); showProvince(); });
-  $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); });
+  $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); $('#list').scrollTop = 0; showProvince(); });
+  $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); $('#list').scrollTop = 0; });
   $('#near').addEventListener('click', nearMe);
   $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
   $('#hour').addEventListener('input', (e) => {
