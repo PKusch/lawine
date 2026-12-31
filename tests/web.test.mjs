@@ -193,3 +193,10 @@ test('the distance is given only when the reader shared a position', () => {
   assert.equal(Lib.awayText(me, { lat: 47.004, lon: 11 }), 'less than 1 km away');
   assert.equal(Lib.awayText(me, { lat: 47.09, lon: 11 }), '10 km away');
 });
+
+test('words of a search may be spread over name and ski area', () => {
+  assert.ok(Lib.matches('sölden 30', 'Piste 30', 'Sölden', 'Ötztal Alps'));
+  assert.ok(Lib.matches(' 30  soelden ', 'Piste 30', 'Sölden'));
+  assert.ok(!Lib.matches('sölden 31', 'Piste 30', 'Sölden'));
+  assert.ok(Lib.matches('  ', 'Piste 30'));
+});

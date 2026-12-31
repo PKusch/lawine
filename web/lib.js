@@ -41,10 +41,9 @@ const Lib = {
   },
 
   matches(query, ...texts) {
-    const q = Lib.plain(query).trim();
-    if (!q) return true;
+    const words = Lib.plain(query).split(/\s+/).filter(Boolean);       // each word may be in a different text
     const spelled = (t) => Lib.plain(String(t ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue'));
-    return texts.some((t) => Lib.plain(t).includes(q) || spelled(t).includes(q));
+    return words.every((w) => texts.some((t) => Lib.plain(t).includes(w) || spelled(t).includes(w)));
   },
 
   /* The part of the address after #, so a view can be bookmarked or sent to someone. */
