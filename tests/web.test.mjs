@@ -225,3 +225,7 @@ test('an exposure number is put next to all the others', () => {
   assert.equal(Lib.rankText(0, [0, 10], 'runs'), '');
   assert.equal(Lib.rankText(90, [0, 90], 'summits'), 'Higher than 50% of all summits in Austria that day.');
 });
+
+test('a link to the same place on OpenStreetMap', () => {
+  assert.equal(Lib.osmLink({ lat: 47.1, lon: 10.27 }), 'https://www.openstreetmap.org/?mlat=47.10000&mlon=10.27000#map=15/47.10000/10.27000');
+});

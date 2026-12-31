@@ -228,7 +228,7 @@ function renderDetail() {
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
     <p class="sub">Heights most affected: ${Lib.bandText(D.bands, d.bands)}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>
-    ${isRegion ? topRuns(r) : `<p><button class="copy to-region">See all of ${esc(r.name)}</button></p>`}
+    ${isRegion ? topRuns(r) : `<p><button class="copy to-region">See all of ${esc(r.name)}</button> <a class="sub" href="${Lib.osmLink(it)}" target="_blank" rel="noopener">Show on OpenStreetMap</a></p>`}
     <button class="copy link">Copy a link to this view</button>`;
 }
 

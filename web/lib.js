@@ -238,5 +238,11 @@ const Lib = {
     const share = Math.floor((100 * all.filter((v) => v < index).length) / all.length);
     return `Higher than ${share}% of all ${word} in Austria that day.`;
   },
+
+  /* The same place on OpenStreetMap, with a pin. */
+  osmLink(it) {
+    const [lat, lon] = [it.lat.toFixed(5), it.lon.toFixed(5)];
+    return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
