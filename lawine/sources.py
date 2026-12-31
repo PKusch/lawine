@@ -100,6 +100,11 @@ def bulletin(province: str, day: dt.date, today: dt.date | None = None) -> dict 
         return None
 
 
+def winter_of(day: dt.date) -> int:
+    """The year in which this day's winter began: 2026 for both 31 December 2026 and 1 January 2027."""
+    return day.year if day.month >= 11 else day.year - 1
+
+
 def winter_days(start_year: int, until: dt.date | None = None) -> list[dt.date]:
     """Days from 1 November to 5 May of the winter that starts in start_year."""
     d, end = dt.date(start_year, 11, 1), dt.date(start_year + 1, 5, 5)

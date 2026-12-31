@@ -130,7 +130,7 @@ def main(today: dt.date | None = None) -> dict:
     stats = features.load_stats(sources.regions())
     X, y, meta = features.training_table(stats, today)
     years = np.array([m[0] for m in meta])
-    this = today.year if today.month >= 11 else today.year - 1
+    this = sources.winter_of(today)
     test_year = this - 1
     tr, te = years < test_year, years == test_year
     n_w = len(features.NAMES)

@@ -752,3 +752,11 @@ def test_the_build_command_stops_at_an_unknown_option():
     assert build.options(["--light"]) == {"retrain": False, "light": True}
     with pytest.raises(SystemExit, match="unknown option --trian"):
         build.options(["--trian"])
+
+
+def test_new_year_does_not_start_a_new_winter():
+    assert sources.winter_of(dt.date(2026, 12, 31)) == sources.winter_of(dt.date(2027, 1, 1)) == 2026
+    assert sources.winter_of(dt.date(2026, 11, 1)) == 2026 and sources.winter_of(dt.date(2026, 10, 31)) == 2025
+    days = sources.winter_days(2026, dt.date(2027, 1, 2))
+    assert days[-3:] == [dt.date(2026, 12, 31), dt.date(2027, 1, 1), dt.date(2027, 1, 2)]
+    assert sources.winter_days(2027, dt.date(2027, 1, 2)) == []

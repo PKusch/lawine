@@ -147,7 +147,7 @@ def describe(parts: dict[str, float], h: dict, sl: slice, official: dict | None,
 
 def run(today: dt.date | None = None, retrain: bool = False, light: bool = False) -> dict:
     today = today or dt.date.today()
-    this = today.year if today.month >= 11 else today.year - 1
+    this = sources.winter_of(today)
     if light:
         starter.unpack(starter.parts())
     regs = sources.regions()
