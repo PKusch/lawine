@@ -143,12 +143,12 @@ test('tomorrow is only asked for once it can be out', () => {
 
 test('levels by height are listed highest first', () => {
   const two = [{ level: 2, lower: null, upper: '2400', period: 'all_day' }, { level: 3, lower: '2400', upper: null, period: 'all_day' }];
-  assert.deepEqual(Lib.byHeight(two), [[3, 'above 2400 m'], [2, 'below 2400 m']]);
+  assert.deepEqual(Lib.byHeight(two), [[3, 'above 2400 m', ''], [2, 'below 2400 m', '']]);
   assert.deepEqual(Lib.byHeight([{ level: 2, lower: null, upper: null, period: 'all_day' }]), []);
   assert.deepEqual(Lib.byHeight(undefined), []);
   assert.deepEqual(Lib.byHeight(Lib.readBulletin(example)['AT-07-01'].ratings),
-    [[3, 'above 2000 m in the afternoon'], [1, 'at all heights in the morning']]);
-  assert.deepEqual(Lib.byHeight(Lib.readBulletin(example)['AT-07-02'].ratings), [[4, 'above the treeline'], [2, 'below the treeline']]);
+    [[1, 'at all heights', ' in the morning'], [3, 'above 2000 m', ' in the afternoon']]);
+  assert.deepEqual(Lib.byHeight(Lib.readBulletin(example)['AT-07-02'].ratings), [[4, 'above the treeline', ''], [2, 'below the treeline', '']]);
 });
 
 test('the level at the height of a summit', () => {
@@ -228,4 +228,11 @@ test('an exposure number is put next to all the others', () => {
 
 test('a link to the same place on OpenStreetMap', () => {
   assert.equal(Lib.osmLink({ lat: 47.1, lon: 10.27 }), 'https://www.openstreetmap.org/?mlat=47.10000&mlon=10.27000#map=15/47.10000/10.27000');
+});
+
+test('a day split in two names each half once', () => {
+  const r = (level, lower, upper, period) => ({ level, lower, upper, period });
+  const split = [r(3, '2200', null, 'later'), r(2, null, '2400', 'earlier'), r(3, '2400', null, 'earlier'), r(2, null, '2200', 'later')];
+  assert.equal(Lib.heightLine(split), 'in the morning 3 above 2400 m, 2 below 2400 m; in the afternoon 3 above 2200 m, 2 below 2200 m');
+  assert.equal(Lib.heightLine(split.slice(0, 1)), '');
 });

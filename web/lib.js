@@ -179,12 +179,26 @@ const Lib = {
     return hour >= 15 ? [today, tomorrow] : [today];
   },
 
-  /* The bulletin's levels by height, highest first: [[3, 'above 2400 m'], [2, 'below 2400 m']].
-     Empty when one level holds at all heights. */
+  /* The bulletin's levels by height: [[3, 'above 2400 m', ''], [2, 'below 2400 m', '']]. The last part is
+     ' in the morning' or ' in the afternoon' when the bulletin splits the day; the morning comes first and
+     the higher level before the lower. Empty when one level holds at all heights. */
   byHeight(ratings) {
-    const rs = ratings || [];
+    const rs = ratings || [], order = { earlier: 1, later: 2 };
     if (!rs.some((r) => r.lower || r.upper) || new Set(rs.map((r) => r.level)).size < 2) return [];
-    return [...rs].sort((a, b) => b.level - a.level).map((r) => [r.level, Lib.heightText(r.lower, r.upper) + Lib.partOfDay(r.period)]);
+    return [...rs].sort((a, b) => (order[a.period] || 0) - (order[b.period] || 0) || b.level - a.level)
+      .map((r) => [r.level, Lib.heightText(r.lower, r.upper), Lib.partOfDay(r.period)]);
+  },
+
+  /* The same as one line: "3 above 2400 m, 2 below 2400 m", with the part of the day named once.
+     `mark` and `safe` let the page draw the level as a coloured label and make the text safe. */
+  heightLine(ratings, mark = String, safe = String) {
+    let before = null;
+    return Lib.byHeight(ratings).map(([level, where, part]) => {
+      const start = before === null ? '' : part === before ? ', ' : '; ';
+      const label = part && part !== before ? `${part.trim()} ` : '';
+      before = part;
+      return `${start}${label}${mark(level)} ${safe(where)}`;
+    }).join('');
   },
 
   partOfDay(period) { return { earlier: ' in the morning', later: ' in the afternoon' }[period] || ''; },
@@ -211,7 +225,7 @@ const Lib = {
 
   /* "3 above 2400 m, 2 below 2400 m", or just the level when one holds everywhere. */
   levelText(day) {
-    return Lib.byHeight(day.ratings).map(([l, where]) => `${l} ${where}`).join(', ') || String(day.level);
+    return Lib.heightLine(day.ratings) || String(day.level);
   },
 
   /* How far something is from the reader, for the "near me" lists. */
