@@ -26,6 +26,14 @@ An example from 25 December 2026: the bulletin says level 4 in the central Stuba
 Lawine says the Ötztal ski route at Stubaier Gletscher is the most exposed run in Austria
 that day, with 576 hectares of steep ground above it.
 
+### What you can do with it
+
+- See the official level for today and tomorrow on a map, and an outlook for the three days after.
+- Search for a run, a ski area or a summit, or show what is within 15 km of you.
+- Open a region and go to its most exposed runs, or open a run and go to its region.
+- See which slopes and heights each official warning is about, and where the level is lower.
+- Send someone a link to exactly what you are looking at.
+
 ### How it was built
 
 - **It never overrules the experts.** Where an official level exists, Lawine shows that level.
