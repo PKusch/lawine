@@ -303,9 +303,8 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
            "level_names": LEVEL_NAME, "regions": region_out, "pistes": pistes, "peaks": peaks, "metrics": metrics,
            "record": json.loads(RECORD.read_text()) if RECORD.exists() else None,
            "accidents": json.loads(ACCIDENTS.read_text()) if ACCIDENTS.exists() else None}
-    WEB.mkdir(parents=True, exist_ok=True)
-    (WEB / "forecast.json").write_text(json.dumps(out, separators=(",", ":")))
-    (WEB / "regions.geojson").write_text(json.dumps(geo, separators=(",", ":")))
+    sources.save(WEB / "regions.geojson", json.dumps(geo, separators=(",", ":")).encode())
+    sources.save(WEB / "forecast.json", json.dumps(out, separators=(",", ":")).encode())
     return out
 
 

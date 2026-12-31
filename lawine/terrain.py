@@ -283,5 +283,5 @@ def build(regions: list[dict]) -> dict:
     for p in peaks:
         p.update(peak_terrain(p["lat"], p["lon"]))
     out = {"bands": BANDS, "aspects": ASPECTS, "pistes": pistes, "peaks": peaks}
-    path.write_text(json.dumps(out))
+    sources.save(path, json.dumps(out).encode())
     return out

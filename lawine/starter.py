@@ -37,8 +37,7 @@ def unpack(where: dict[str, Path], folder: Path = FOLDER) -> list[str]:
     done = []
     for name, path in where.items():
         if not path.exists() and (folder / name).exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(gzip.decompress((folder / name).read_bytes()))
+            sources.save(path, gzip.decompress((folder / name).read_bytes()))
             done.append(name)
     return done
 

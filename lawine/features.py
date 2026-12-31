@@ -209,7 +209,7 @@ def load_stats(regions: list[dict]) -> dict[str, dict]:
     if path.exists():
         return json.loads(path.read_text())
     out = {f["properties"]["id"]: terrain.region_stats(f) for f in regions}
-    path.write_text(json.dumps(out))
+    sources.save(path, json.dumps(out).encode())
     return out
 
 
@@ -235,7 +235,7 @@ def _top_up(prefix: str, fetch, wanted, year: int, end: dt.date) -> None:
     except RuntimeError as e:                          # the live forecast also holds the last three days
         print(f"kept {path.name} as it was: {e}", flush=True)
         return
-    path.write_text(json.dumps({k: join_series(v, new[k]) for k, v in have.items() if k in new}))
+    sources.save(path, json.dumps({k: join_series(v, new[k]) for k, v in have.items() if k in new}).encode())
     tail.unlink(missing_ok=True)
 
 
