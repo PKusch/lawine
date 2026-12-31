@@ -745,3 +745,10 @@ def test_the_archive_command_explains_a_wrong_option():
     for wrong in (["--days"], ["--days", "x"], ["--days", "0"], ["--day", "7"]):
         with pytest.raises(SystemExit, match="--days NUMBER"):
             archive.days_wanted(wrong)
+
+
+def test_the_build_command_stops_at_an_unknown_option():
+    assert build.options([]) == {"retrain": False, "light": False}
+    assert build.options(["--light"]) == {"retrain": False, "light": True}
+    with pytest.raises(SystemExit, match="unknown option --trian"):
+        build.options(["--trian"])

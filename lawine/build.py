@@ -308,9 +308,17 @@ def run(today: dt.date | None = None, retrain: bool = False, light: bool = False
     return out
 
 
+def options(argv: list[str]) -> dict[str, bool]:
+    """--train and --light. A mistyped option stops here instead of being ignored."""
+    wrong = [a for a in argv if a not in ("--train", "--light")]
+    if wrong:
+        raise SystemExit(f"unknown option {wrong[0]}. Use: python -m lawine.build [--train] [--light]")
+    return {"retrain": "--train" in argv, "light": "--light" in argv}
+
+
 if __name__ == "__main__":
     try:
-        o = run(retrain="--train" in sys.argv, light="--light" in sys.argv)
+        o = run(**options(sys.argv[1:]))
     except NoBulletins as e:
         print(f"nothing written: {e}")
         sys.exit(0)
