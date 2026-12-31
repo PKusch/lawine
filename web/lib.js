@@ -225,5 +225,11 @@ const Lib = {
   longDate(iso) {
     return new Date(String(iso).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   },
+
+  /* "1 run", "4,649 runs" */
+  countText(n, tab) {
+    const word = { pistes: 'run', peaks: 'summit', regions: 'region' }[tab];
+    return `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

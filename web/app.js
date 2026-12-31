@@ -119,10 +119,12 @@ function renderList() {
   const pistes = state.tab === 'pistes';                             // only pistes belong to a ski area
   $('#search').placeholder = pistes ? 'Run or ski area' : state.tab === 'peaks' ? 'Summit or region' : 'Region';
   if (pistes) $('#search').setAttribute('list', 'areas'); else $('#search').removeAttribute('list');
+  $('#count').hidden = state.tab === 'about';
   if (state.tab === 'about') return renderAbout();
   if (state.tab === 'regions') {
     const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && Lib.matches(state.q, r.name))
       .sort((a, b) => b.days[state.day].level - a.days[state.day].level || Math.max(...b.days[state.day].curve) - Math.max(...a.days[state.day].curve));
+    $('#count').textContent = Lib.countText(rs.length, 'regions');
     list.innerHTML = rs.map((r, i) => {
       const d = r.days[state.day];
       return `<li tabindex="0" data-region="${esc(r.id)}" class="${state.sel === r ? 'sel' : ''}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
@@ -134,6 +136,7 @@ function renderList() {
     return;
   }
   const all = items(), its = all.slice(0, state.shown);
+  $('#count').textContent = Lib.countText(all.length, state.tab);
   list.innerHTML = its.map((it, i) => {
     const d = it.d[state.day], r = regionById[it.r], rd = r.days[state.day];
     const level = (state.tab === 'peaks' && Lib.levelAt(rd.ratings, it.ele)) || rd.level;

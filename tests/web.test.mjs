@@ -213,3 +213,9 @@ test('day names across new year', () => {
   assert.equal(Lib.startDay(dates, '2027-01-01'), 1);
   assert.match(Lib.staleNote(dates, '2027-01-01', true), /made yesterday/);
 });
+
+test('how many entries a list has', () => {
+  assert.equal(Lib.countText(1, 'pistes'), '1 run');
+  assert.equal(Lib.countText(5672, 'peaks'), '5,672 summits');
+  assert.equal(Lib.countText(0, 'regions'), '0 regions');
+});
