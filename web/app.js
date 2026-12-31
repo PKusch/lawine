@@ -122,7 +122,7 @@ function renderList() {
       .sort((a, b) => b.days[state.day].level - a.days[state.day].level || Math.max(...b.days[state.day].curve) - Math.max(...a.days[state.day].curve));
     list.innerHTML = rs.map((r, i) => {
       const d = r.days[state.day];
-      return `<li tabindex="0" data-region="${esc(r.id)}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
+      return `<li tabindex="0" data-region="${esc(r.id)}" class="${state.sel === r ? 'sel' : ''}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>
         <div class="sub">${esc(r.province)} · ${esc(PROBLEM[d.main] || d.main)}</div>
         ${Lib.byHeight(d.ratings).length ? `<div class="when">Level ${esc(Lib.levelText(d))}</div>` : ''}
         <div class="when">${[Lib.changeText(levelBefore(r), d.level)].filter(Boolean).map((t) => `<b>${t}</b> · `).join('')}Most critical ${win(d.window)}${d.window ? ' (estimate)' : ''}${d.halves ? ` · ${chip(d.halves[0])} morning, ${chip(d.halves[1])} afternoon` : ''}</div></div>
