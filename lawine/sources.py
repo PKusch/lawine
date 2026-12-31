@@ -447,7 +447,9 @@ def fetch_dem_tiles(tiles: set[tuple[int, int, int]]) -> None:
 
 if __name__ == "__main__":
     import sys
-    what = sys.argv[1]
+    what = sys.argv[1] if len(sys.argv) == 2 else ""
+    if what not in ("bulletins", "osm"):
+        raise SystemExit("use: python -m lawine.sources bulletins   (or osm, for pistes, ski areas and peaks)")
     if what == "bulletins":
         fetch_bulletin_history(dt.date.today())
     elif what == "osm":
