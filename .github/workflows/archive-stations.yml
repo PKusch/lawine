@@ -26,8 +26,10 @@ jobs:
       - name: Save the last few days (days already saved are skipped)
         run: python -m lawine.archive --days 7
       - name: Save the outlook as published, and grade the earlier ones
+        if: ${{ !cancelled() }}
         run: python -m lawine.record
-      - name: Commit new files
+      - name: Commit new files, also when one of the two steps above failed
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "PKusch"
           git config user.email "43514301+PKusch@users.noreply.github.com"
