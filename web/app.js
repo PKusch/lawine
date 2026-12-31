@@ -433,6 +433,11 @@ async function start() {
     state.tab = b.dataset.tab; state.sel = null; state.shown = 150;
     renderAll(); $('#list').scrollTop = 0;
   });
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {   // left and right arrow, as in other tab bars
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const all = [...e.currentTarget.children], next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    next.focus(); next.click();
+  });
   $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); $('#list').scrollTop = 0; showProvince(); });
   $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); $('#list').scrollTop = 0; });
   $('#near').addEventListener('click', nearMe);
