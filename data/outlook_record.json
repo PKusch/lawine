@@ -1,20 +1,27 @@
 {
  "first": "2026-12-27",
- "outlooks": 4,
+ "outlooks": 5,
  "by_lead_day": {
   "1": {
-   "n": 552,
-   "days": 3,
-   "model": 0.777,
-   "stays_the_same": 0.777,
-   "too_low": 0.018
+   "n": 690,
+   "days": 4,
+   "model": 0.787,
+   "stays_the_same": 0.778,
+   "too_low": 0.033
   },
   "2": {
+   "n": 414,
+   "days": 2,
+   "model": 0.676,
+   "stays_the_same": 0.708,
+   "too_low": 0.019
+  },
+  "3": {
    "n": 276,
    "days": 1,
    "model": 0.685,
-   "stays_the_same": 0.688,
-   "too_low": 0.0
+   "stays_the_same": 0.696,
+   "too_low": 0.025
   }
  }
 }
