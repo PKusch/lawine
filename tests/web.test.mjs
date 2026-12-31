@@ -205,3 +205,11 @@ test('dates in the text are written out', () => {
   assert.equal(Lib.longDate('2026-12-27'), '27 December 2026');
   assert.equal(Lib.longDate('2027-01-01T01:11+01:00'), '1 January 2027');
 });
+
+test('day names across new year', () => {
+  assert.equal(Lib.dayName('2027-01-01', '2026-12-31'), 'Tomorrow');
+  assert.equal(Lib.dayName('2026-12-31', '2027-01-01'), 'Yesterday');
+  const dates = ['2026-12-31', '2027-01-01', '2027-01-02'];
+  assert.equal(Lib.startDay(dates, '2027-01-01'), 1);
+  assert.match(Lib.staleNote(dates, '2027-01-01', true), /made yesterday/);
+});

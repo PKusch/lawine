@@ -760,3 +760,17 @@ def test_new_year_does_not_start_a_new_winter():
     days = sources.winter_days(2026, dt.date(2027, 1, 2))
     assert days[-3:] == [dt.date(2026, 12, 31), dt.date(2027, 1, 1), dt.date(2027, 1, 2)]
     assert sources.winter_days(2027, dt.date(2027, 1, 2)) == []
+
+
+def test_the_page_is_rebuilt_on_new_years_day():
+    from lawine import due
+    live = {"dates": ["2026-12-31", "2027-01-01"], "generated": "2026-12-31T21:00+01:00", "regions": []}
+    assert due.reason(live, dt.datetime(2026, 12, 31, 23, 50, tzinfo=due.VIENNA), set()) == ""
+    assert due.reason(live, dt.datetime(2027, 1, 1, 0, 10, tzinfo=due.VIENNA), set()) == "the page is from another day"
+
+
+def test_an_outlook_across_new_year_is_graded():
+    from lawine import record
+    o = {"dates": ["2026-12-31", "2027-01-01"], "levels": {"A": {"shown": [2, 3], "model": [2, 3], "official_days": 1}}}
+    got = record.grade([o], lambda d: {"A": {"level": 3}}, dt.date(2027, 1, 1))
+    assert got["1"]["model"] == 1 and got["1"]["stays_the_same"] == 0
