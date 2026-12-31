@@ -218,6 +218,16 @@ function renderDetail() {
     <button class="copy">Copy a link to this view</button>`;
 }
 
+/* Close the details. A keyboard reader goes back to the entry they came from. */
+function closeDetail() {
+  const inside = $('#detail').contains(document.activeElement), was = state.sel;
+  state.sel = null; renderAll();
+  if (!inside) return;
+  const i = state.tab === 'regions' ? -1 : ($('#list')._items || []).indexOf(was);
+  const li = i >= 0 ? $('#list').children[i] : $(`#list [data-region="${was.id}"]`);
+  if (li) li.focus({ preventScroll: true });
+}
+
 function pct(v) { return (v * 100).toFixed(0) + '%'; }
 
 /* How the outlooks shown on this page really turned out. */
@@ -456,7 +466,7 @@ async function start() {
   $('#list').addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li')) { e.preventDefault(); e.target.click(); }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel) { state.sel = null; renderAll(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel) closeDetail(); });
   $('#detail').addEventListener('click', (e) => {
     const day = e.target.closest('.week button');
     if (day) { state.day = +day.dataset.day; renderAll(); $(`.week [data-day="${state.day}"]`).focus({ preventScroll: true }); return; }
@@ -465,7 +475,7 @@ async function start() {
       navigator.clipboard.writeText(location.href).then(() => { copy.textContent = 'Link copied'; },
         () => { copy.textContent = 'Could not copy. The link is in the address bar.'; });
       return;
-    } if (e.target.closest('.close')) { state.sel = null; renderAll(); } });
+    } if (e.target.closest('.close')) closeDetail(); });
   if (state.sel && state.sel.lat) map.setView([state.sel.lat, state.sel.lon], state.sel.d ? 12 : 10);
   renderAll();
   window.addEventListener('hashchange', () => { readAddress(); select(state.sel); });   // a link opened in this same tab
