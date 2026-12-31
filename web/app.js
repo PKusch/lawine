@@ -442,6 +442,7 @@ async function start() {
     layer.on('click', () => { const r = regionById[f.properties.id]; if (r) select(r); else unrated(layer); });
     layer.bindTooltip(() => { const r = regionById[f.properties.id]; return r ? `${esc(r.name)}: ${esc(Lib.levelText(r.days[state.day]))}` : 'Not rated by the warning service'; }, { sticky: true });
   } }).addTo(map);
+  L.control.scale({ imperial: false, position: 'topleft' }).addTo(map);
   map.fitBounds(regionLayer.getBounds(), { padding: [10, 10] });
   markerLayer = L.layerGroup().addTo(map);
   map.on('zoomend', renderMap);
