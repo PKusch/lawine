@@ -176,6 +176,13 @@ function roseSvg(vals) {
   return `<svg viewBox="0 0 100 100" width="100" role="img" aria-label="Slope directions most affected">${vals.map((v, i) => wedge(i, v)).join('')}${lab}</svg>`;
 }
 
+/* The five most exposed runs of a region on the day shown. */
+function topRuns(r) {
+  const top = D.pistes.filter((p) => p.r === r.id && p.d[state.day].i).sort((a, b) => b.d[state.day].i - a.d[state.day].i).slice(0, 5);
+  if (!top.length) return '';
+  return `<p>Most exposed runs here:</p><ul class="problems">${top.map((p) => `<li><button class="text" data-run="${D.pistes.indexOf(p)}">${esc(p.n)}</button> ${p.a ? `(${esc(p.a)}) ` : ''}${p.d[state.day].i}</li>`).join('')}</ul>`;
+}
+
 function renderDetail() {
   const box = $('#detail');
   document.title = (state.sel ? state.sel.n || state.sel.name : 'Lawine') + (state.sel ? ' · Lawine' : ': avalanche outlook for Austria');
@@ -221,7 +228,8 @@ function renderDetail() {
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
     <p class="sub">Heights most affected: ${Lib.bandText(D.bands, d.bands)}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>
-    <button class="copy">Copy a link to this view</button>`;
+    ${isRegion ? topRuns(r) : `<p><button class="copy to-region">See all of ${esc(r.name)}</button></p>`}
+    <button class="copy link">Copy a link to this view</button>`;
 }
 
 /* Close the details. A keyboard reader goes back to the entry they came from. */
@@ -476,7 +484,10 @@ async function start() {
   $('#detail').addEventListener('click', (e) => {
     const day = e.target.closest('.week button');
     if (day) { state.day = +day.dataset.day; renderAll(); $(`.week [data-day="${state.day}"]`).focus({ preventScroll: true }); return; }
-    const copy = e.target.closest('.copy');
+    const run = e.target.closest('[data-run]');
+    if (run) { state.tab = 'pistes'; select(D.pistes[+run.dataset.run]); return; }
+    if (e.target.closest('.to-region')) { state.tab = 'regions'; select(regionById[state.sel.r]); return; }
+    const copy = e.target.closest('.link');
     if (copy) {
       navigator.clipboard.writeText(location.href).then(() => { copy.textContent = 'Link copied'; },
         () => { copy.textContent = 'Could not copy. The link is in the address bar.'; });
