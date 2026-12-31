@@ -220,5 +220,10 @@ const Lib = {
     const d = Lib.km(me, it);
     return d < 1 ? 'less than 1 km away' : `${Math.round(d)} km away`;
   },
+
+  /* "27 December 2026" */
+  longDate(iso) {
+    return new Date(String(iso).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

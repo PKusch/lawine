@@ -200,3 +200,8 @@ test('words of a search may be spread over name and ski area', () => {
   assert.ok(!Lib.matches('sölden 31', 'Piste 30', 'Sölden'));
   assert.ok(Lib.matches('  ', 'Piste 30'));
 });
+
+test('dates in the text are written out', () => {
+  assert.equal(Lib.longDate('2026-12-27'), '27 December 2026');
+  assert.equal(Lib.longDate('2027-01-01T01:11+01:00'), '1 January 2027');
+});

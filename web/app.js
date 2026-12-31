@@ -236,7 +236,7 @@ function recordText(rec) {
   if (!rows.length) return '';
   const days = Math.max(...rows.map(([, v]) => v.days));
   return `<h2>How this winter's outlooks turned out</h2>
-    <p>One outlook a day is saved as published, never changed afterwards, and compared with the official level later. Started on ${esc(rec.first)}.
+    <p>One outlook a day is saved as published, never changed afterwards, and compared with the official level later. Started on ${Lib.longDate(rec.first)}.
       ${days < 20 ? `<b>Only ${days} day${days === 1 ? '' : 's'} so far: too few to judge.</b>` : ''}</p>
     <table><tr><th>Looking ahead</th><th>Model</th><th>Stays as last known</th><th>Model too low</th><th>Days</th></tr>
       ${rows.map(([k, v]) => `<tr><td>${k} day${k === '1' ? '' : 's'}</td><td>${pct(v.model)}</td><td>${pct(v.stays_the_same)}</td><td>${pct(v.too_low)}</td><td>${v.days}</td></tr>`).join('')}</table>`;
@@ -246,7 +246,7 @@ function accidentText(a) {
   if (!a) return '';
   const row = (name, s) => `<tr><td>${name}</td><td>${pct(s.score)}</td><td>${pct(s.low)} to ${pct(s.high)}</td><td>${s.n}</td></tr>`;
   return `<h2>Does it match real accidents?</h2>
-    <p>Checked on accidents recorded at lawis.at from ${esc(a.from)} to ${esc(a.to)}. 50% is a coin toss, 100% is perfect.</p>
+    <p>Checked on accidents recorded at lawis.at from ${Lib.longDate(a.from)} to ${Lib.longDate(a.to)}. 50% is a coin toss, 100% is perfect.</p>
     <table><tr><th>Did Lawine mark it as worse than for other accidents?</th><th>Score</th><th>Range</th><th>Accidents</th></tr>
       ${row('The slope that slid', a.slope.app)}${row('The hour it happened', a.hour.app)}</table>
     <p>The slope picture is a little better than chance. <b>The time of day is not. Do not plan around the hours shown here.</b></p>`;
@@ -296,7 +296,7 @@ function renderAbout() {
       <li>An exposure number is a ranking, not the chance of an avalanche.</li>
     </ul>
     <h2>Sources</h2>
-    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Accidents: lawis.at. Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${esc(D.generated.replace('T', ' '))}.</p>`;
+    <p class="sub">Bulletins: Austrian avalanche warning services through avalanche.report (EAWS format). Accidents: lawis.at. Weather: Open-Meteo, including GeoSphere Austria models. Station measurements: GeoSphere Austria, data.hub.geosphere.at. Pistes and peaks: © OpenStreetMap contributors. Heights: Mapzen terrain tiles on AWS. Updated ${Lib.longDate(D.generated)}, ${esc(D.generated.slice(11, 16))}.</p>`;
 }
 
 /* Filter by the reader's own position. It stays in the browser and is never sent or put in a link. */
