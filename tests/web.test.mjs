@@ -219,3 +219,9 @@ test('how many entries a list has', () => {
   assert.equal(Lib.countText(5672, 'peaks'), '5,672 summits');
   assert.equal(Lib.countText(0, 'regions'), '0 regions');
 });
+
+test('an exposure number is put next to all the others', () => {
+  assert.equal(Lib.rankText(50, [0, 10, 50, 90], 'runs'), 'Higher than 50% of all runs in Austria that day.');
+  assert.equal(Lib.rankText(0, [0, 10], 'runs'), '');
+  assert.equal(Lib.rankText(90, [0, 90], 'summits'), 'Higher than 50% of all summits in Austria that day.');
+});

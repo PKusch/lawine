@@ -199,7 +199,7 @@ function renderDetail() {
   let text = '';
   if (!isRegion) {
     text = own.i
-      ? `<p><b>Exposure ${own.i} of 100</b>, most exposed ${win(own.w)}${own.w ? ' (estimate)' : ''}. ${Lib.steepText(it.ha, own.i, !!it.ele)}</p>`
+      ? `<p><b>Exposure ${own.i} of 100</b>, most exposed ${win(own.w)}${own.w ? ' (estimate)' : ''}. ${Lib.rankText(own.i, (it.ele ? D.peaks : D.pistes).map((x) => x.d[state.day].i), it.ele ? 'summits' : 'runs')} ${Lib.steepText(it.ha, own.i, !!it.ele)}</p>`
       : `<p><b>Exposure 0 of 100.</b> ${Lib.steepText(it.ha, 0, !!it.ele)}</p>`;
   }
   let scope = '';

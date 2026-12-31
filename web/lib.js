@@ -231,5 +231,12 @@ const Lib = {
     const word = { pistes: 'run', peaks: 'summit', regions: 'region' }[tab];
     return `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
   },
+
+  /* "Higher than 97% of all runs in Austria that day." Empty when there is nothing to compare. */
+  rankText(index, all, word) {
+    if (!index || all.length < 2) return '';
+    const share = Math.floor((100 * all.filter((v) => v < index).length) / all.length);
+    return `Higher than ${share}% of all ${word} in Austria that day.`;
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
