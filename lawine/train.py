@@ -173,10 +173,10 @@ def main(today: dt.date | None = None) -> dict:
         "by_lead_day_with": {k: v["model"]["exact"] for k, v in
                              chain_test(extra, X[te], y[te], [m for m, k in zip(meta, te) if k]).items()}}}
     final = fit(X, y)                                          # the model in use learns from every winter
-    MODEL.write_bytes(pickle.dumps({"model": final, "names": features.NAMES + features.LAGS}))
     metrics["share_of_days_model_calls_a_change"] = round(float((pred != np.round(X[te][:, n_w]))[has_prev].mean()), 3)
     metrics["final_model_rows"] = int(len(y))
-    METRICS.write_text(json.dumps(metrics, indent=1))
+    sources.save(MODEL, pickle.dumps({"model": final, "names": features.NAMES + features.LAGS}))   # both at the very end,
+    sources.save(METRICS, json.dumps(metrics, indent=1).encode())                                 # so they always match
     return metrics
 
 
