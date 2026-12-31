@@ -5,6 +5,7 @@ name: Save station readings
 on:
   schedule:
     - cron: "40 4 * * *"   # 04:40 UTC, every day
+    - cron: "10 14 * * *"  # and again: GitHub skips starts, and the page may not have been from today yet
   workflow_dispatch:
 
 permissions:
