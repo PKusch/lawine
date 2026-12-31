@@ -36,5 +36,6 @@ jobs:
             echo "Nothing new to save."
           else
             git commit -m "Save station readings and the outlook, $(date -u +%F)"
+            git pull --rebase origin main    # someone may have pushed in the meantime
             git push
           fi
