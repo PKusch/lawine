@@ -229,7 +229,7 @@ function renderDetail() {
     <p class="sub">Heights most affected: ${Lib.bandText(D.bands, d.bands)}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>
     ${isRegion ? topRuns(r) : `<p><button class="copy to-region">See all of ${esc(r.name)}</button> <a class="sub" href="${Lib.osmLink(it)}" target="_blank" rel="noopener">Show on OpenStreetMap</a></p>`}
-    <button class="copy link">Copy a link to this view</button>`;
+    <button class="copy link">Copy a link to this view</button> <button class="copy to-map">Show on the map</button>`;
 }
 
 /* Close the details. A keyboard reader goes back to the entry they came from. */
@@ -488,6 +488,7 @@ async function start() {
     const run = e.target.closest('[data-run]');
     if (run) { state.tab = 'pistes'; select(D.pistes[+run.dataset.run]); return; }
     if (e.target.closest('.to-region')) { state.tab = 'regions'; select(regionById[state.sel.r]); return; }
+    if (e.target.closest('.to-map')) { $('#map').scrollIntoView({ block: 'center' }); return; }
     const copy = e.target.closest('.link');
     if (copy) {
       navigator.clipboard.writeText(location.href).then(() => { copy.textContent = 'Link copied'; },
