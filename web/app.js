@@ -448,7 +448,7 @@ async function start() {
   map.on('zoomend', renderMap);
   $('#legend-box').open = innerWidth > 900;                          // folded on a phone, where it hides the map
   $('#legend').innerHTML = [1, 2, 3, 4, 5].map((l) => `<div><span class="sw" style="background:${COLORS[l]}"></span>${l} ${esc(D.level_names[l])}</div>`).join('')
-    + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div><div><span class="sw" style="background:#c3c9ce"></span>not rated</div>';
+    + '<div><span class="sw" style="background:#fff;border-style:dashed"></span>dashed: model</div><div><span class="sw" style="background:#c3c9ce"></span>not rated</div><div><span class="sw" style="background:#fff;border:1.5px solid #16202a;border-radius:50%"></span>top 40 of the list</div>';
   [...new Set(D.regions.map((r) => r.province))].sort().forEach((p) => $('#province').add(new Option(p, p)));
   [...new Set(D.pistes.map((p) => p.a).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de')).forEach((a) => $('#areas').append(new Option(a, a)));
 
