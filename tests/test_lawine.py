@@ -774,3 +774,16 @@ def test_an_outlook_across_new_year_is_graded():
     o = {"dates": ["2026-12-31", "2027-01-01"], "levels": {"A": {"shown": [2, 3], "model": [2, 3], "official_days": 1}}}
     got = record.grade([o], lambda d: {"A": {"level": 3}}, dt.date(2027, 1, 1))
     assert got["1"]["model"] == 1 and got["1"]["stays_the_same"] == 0
+
+
+def test_every_file_the_page_names_exists():
+    import json
+    import re
+    web = sources.ROOT / "web"
+    html = (web / "index.html").read_text()
+    local = [x for x in re.findall(r'(?:href|src)="([^"#]+)"', html) if "://" not in x]
+    icons = [i["src"] for i in json.loads((web / "manifest.webmanifest").read_text())["icons"]]
+    preview = re.search(r'og:image" content="https://pkusch.github.io/lawine/([^"]+)"', html)[1]
+    assert {"app.js", "lib.js", "style.css", "manifest.webmanifest"} <= set(local)
+    for name in local + icons + [preview]:
+        assert (web / name).is_file(), name
