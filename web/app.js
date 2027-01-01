@@ -176,11 +176,12 @@ function roseSvg(vals) {
   return `<svg viewBox="0 0 100 100" width="100" role="img" aria-label="Slope directions most affected">${vals.map((v, i) => wedge(i, v)).join('')}${lab}</svg>`;
 }
 
-/* The five most exposed runs of a region on the day shown. */
-function topRuns(r) {
-  const top = D.pistes.filter((p) => p.r === r.id && p.d[state.day].i).sort((a, b) => b.d[state.day].i - a.d[state.day].i).slice(0, 5);
+/* The five most exposed runs or summits of a region on the day shown. */
+function topFive(r, tab) {
+  const list = tab === 'peaks' ? D.peaks : D.pistes;
+  const top = list.filter((p) => p.r === r.id && p.d[state.day].i).sort((a, b) => b.d[state.day].i - a.d[state.day].i).slice(0, 5);
   if (!top.length) return '';
-  return `<p>Most exposed runs here:</p><ul class="problems">${top.map((p) => `<li><button class="text" data-run="${D.pistes.indexOf(p)}">${esc(p.n)}</button> ${p.a ? `(${esc(p.a)}) ` : ''}${p.d[state.day].i}</li>`).join('')}</ul>`;
+  return `<p>Most exposed ${tab === 'peaks' ? 'summits' : 'runs'} here:</p><ul class="problems">${top.map((p) => `<li><button class="text" data-tab="${tab}" data-item="${list.indexOf(p)}">${esc(p.n)}</button> ${p.a ? `(${esc(p.a)}) ` : p.ele ? `(${p.ele} m) ` : ''}${p.d[state.day].i}</li>`).join('')}</ul>`;
 }
 
 function renderDetail() {
@@ -228,7 +229,7 @@ function renderDetail() {
       <figure><figcaption>Slopes facing</figcaption>${roseSvg(d.aspects)}</figure></div>
     <p class="sub">Heights most affected: ${Lib.bandText(D.bands, d.bands)}. ${official && !isRegion && d.model_level !== d.level ? `The model alone would have said ${d.model_level}.` : ''}
       ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Official bulletin, ${esc(r.provider)}</a>` : ''}</p>
-    ${isRegion ? topRuns(r) : `<p><button class="copy to-region">See all of ${esc(r.name)}</button> <a class="sub" href="${Lib.osmLink(it)}" target="_blank" rel="noopener">Show on OpenStreetMap</a></p>`}
+    ${isRegion ? topFive(r, 'pistes') + topFive(r, 'peaks') : `<p><button class="copy to-region">See all of ${esc(r.name)}</button> <a class="sub" href="${Lib.osmLink(it)}" target="_blank" rel="noopener">Show on OpenStreetMap</a></p>`}
     <button class="copy link">Copy a link to this view</button> <button class="copy to-map">Show on the map</button>`;
 }
 
@@ -485,8 +486,8 @@ async function start() {
   $('#detail').addEventListener('click', (e) => {
     const day = e.target.closest('.week button');
     if (day) { state.day = +day.dataset.day; renderAll(); $(`.week [data-day="${state.day}"]`).focus({ preventScroll: true }); return; }
-    const run = e.target.closest('[data-run]');
-    if (run) { state.tab = 'pistes'; select(D.pistes[+run.dataset.run]); return; }
+    const one = e.target.closest('[data-item]');
+    if (one) { state.tab = one.dataset.tab; select((state.tab === 'peaks' ? D.peaks : D.pistes)[+one.dataset.item]); return; }
     if (e.target.closest('.to-region')) { state.tab = 'regions'; select(regionById[state.sel.r]); return; }
     if (e.target.closest('.to-map')) { $('#map').scrollIntoView({ block: 'center' }); return; }
     const copy = e.target.closest('.link');
