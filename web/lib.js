@@ -271,5 +271,17 @@ const Lib = {
     const what = { increasing: 'the danger to rise', steady: 'little change', decreasing: 'the danger to fall' }[trend];
     return what ? `The last official bulletin expected ${what} by this day.` : '';
   },
+
+  /* Who is ahead so far, the model or the guess "stays as last known"? Less than one point counts as level. */
+  verdictText(byLead) {
+    const groups = { better: [], worse: [], 'the same': [] };
+    Object.entries(byLead).forEach(([k, v]) => {
+      const gap = v.model - v.stays_the_same;
+      groups[gap >= 0.01 ? 'better' : gap <= -0.01 ? 'worse' : 'the same'].push(k);
+    });
+    const days = (ks) => `${ks.join(' and ')} day${ks.join() === '1' ? '' : 's'} ahead`;
+    const parts = Object.entries(groups).filter(([, ks]) => ks.length).map(([how, ks]) => `${how} ${days(ks)}`);
+    return parts.length ? `Against the simple guess that the level stays as it is, the model is so far ${parts.join(', ')}.` : '';
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;

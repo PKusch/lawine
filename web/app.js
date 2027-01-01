@@ -254,7 +254,7 @@ function recordText(rec) {
   const days = Math.max(...rows.map(([, v]) => v.days));
   return `<h2>How this winter's outlooks turned out</h2>
     <p>One outlook a day is saved as published, never changed afterwards, and compared with the official level later. Started on ${Lib.longDate(rec.first)}.
-      ${days < 20 ? `<b>Only ${days} day${days === 1 ? '' : 's'} so far: too few to judge.</b>` : ''}</p>
+      ${days < 20 ? `<b>Only ${days} day${days === 1 ? '' : 's'} so far: too few to judge.</b>` : ''} ${Lib.verdictText(rec.by_lead_day)}</p>
     <table><tr><th>Looking ahead</th><th>Model</th><th>Stays as last known</th><th>Model too low</th><th>Days</th></tr>
       ${rows.map(([k, v]) => `<tr><td>${k} day${k === '1' ? '' : 's'}</td><td>${pct(v.model)}</td><td>${pct(v.stays_the_same)}</td><td>${pct(v.too_low)}</td><td>${v.days}</td></tr>`).join('')}</table>`;
 }

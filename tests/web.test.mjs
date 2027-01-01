@@ -246,3 +246,11 @@ test('what the last bulletin expected for the first day without one', () => {
   assert.equal(Lib.expectedText('increasing'), 'The last official bulletin expected the danger to rise by this day.');
   assert.equal(Lib.expectedText(null), '');
 });
+
+test('the record says plainly whether the model is ahead or behind', () => {
+  const row = (model, stays_the_same) => ({ model, stays_the_same });
+  assert.equal(Lib.verdictText({ 1: row(0.787, 0.778), 2: row(0.676, 0.708), 3: row(0.685, 0.696) }),
+    'Against the simple guess that the level stays as it is, the model is so far worse 2 and 3 days ahead, the same 1 day ahead.');
+  assert.match(Lib.verdictText({ 4: row(0.7, 0.6) }), /so far better 4 days ahead/);
+  assert.equal(Lib.verdictText({}), '');
+});
