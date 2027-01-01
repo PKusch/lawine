@@ -101,9 +101,14 @@ function nothing() {
   return `<li class="empty">${esc(text)}<br><button class="copy clear">Show everything again</button></li>`;
 }
 
+/* Remember the chosen province in this browser only. Some browsers forbid it; then nothing is kept. */
+function keepProvince(name) { try { localStorage.setItem('province', name); } catch { /* not allowed */ } }
+function keptProvince() { try { return localStorage.getItem('province') || ''; } catch { return ''; } }
+
 function clearFilters() {
   state.q = $('#search').value = '';
   state.province = $('#province').value = '';
+  keepProvince('');
   state.routes = $('#routes').checked = true;
   if (state.me) nearMe(); else renderAll();
   showProvince();
@@ -466,7 +471,7 @@ async function start() {
     const all = [...e.currentTarget.children], next = all[(all.indexOf(e.target) + step + all.length) % all.length];
     next.focus(); next.click();
   });
-  $('#province').addEventListener('change', (e) => { state.province = e.target.value; state.shown = 150; renderAll(); $('#list').scrollTop = 0; showProvince(); });
+  $('#province').addEventListener('change', (e) => { state.province = e.target.value; keepProvince(state.province); state.shown = 150; renderAll(); $('#list').scrollTop = 0; showProvince(); });
   $('#search').addEventListener('input', (e) => { state.q = e.target.value; state.shown = 150; renderMap(); renderList(); $('#list').scrollTop = 0; });
   $('#near').addEventListener('click', nearMe);
   $('#routes').addEventListener('change', (e) => { state.routes = e.target.checked; renderAll(); });
@@ -498,6 +503,10 @@ async function start() {
         () => { copy.textContent = 'Could not copy. The link is in the address bar.'; });
       return;
     } if (e.target.closest('.close')) closeDetail(); });
+  if (!state.sel && D.regions.some((r) => r.province === keptProvince())) {
+    state.province = $('#province').value = keptProvince();
+    showProvince();
+  }
   if (state.sel && state.sel.lat) map.setView([state.sel.lat, state.sel.lon], state.sel.d ? 12 : 10);
   renderAll();
   window.addEventListener('hashchange', () => { readAddress(); select(state.sel); });   // a link opened in this same tab
