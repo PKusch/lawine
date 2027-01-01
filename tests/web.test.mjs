@@ -241,3 +241,8 @@ test('how many regions have which level', () => {
   assert.equal(Lib.mixText([2, 3, 2, 1]), '3 in 1 region, 2 in 2, 1 in 1');
   assert.equal(Lib.mixText([2, 2]), '2 in 2 regions');
 });
+
+test('what the last bulletin expected for the first day without one', () => {
+  assert.equal(Lib.expectedText('increasing'), 'The last official bulletin expected the danger to rise by this day.');
+  assert.equal(Lib.expectedText(null), '');
+});

@@ -196,7 +196,8 @@ function renderDetail() {
     : it.ele ? `${it.ele} m · ${r.name}, ${r.province}`
       : `${it.a ? it.a + ' · ' : ''}${r.name} · ${it.top} to ${it.bot} m · ${(it.len / 1000).toFixed(1)} km`;
   const week = r.days.map((x, i) => `<button data-day="${i}" class="${x.source}${i === state.day ? ' on' : ''}" aria-pressed="${i === state.day}">${chip(x.level)}${dayLabel(D.dates[i]).split(',')[0]}${own ? `<br><b>${it.d[i].i}</b>` : ''}</button>`).join('');
-  const official = d.source === 'official';
+  const official = d.source === 'official', last = r.days[state.day - 1];
+  const expected = !official && last && last.source === 'official' ? Lib.expectedText(last.trend) : '';
   let text = '';
   if (!isRegion) {
     text = own.i
@@ -223,6 +224,7 @@ function renderDetail() {
     ${d.problems.length ? `<p>The bulletin warns of:</p><ul class="problems">${d.problems.map((p) => `<li><b>${esc(PROBLEM[p.type] || p.type)}</b> on ${esc(Lib.facingText(p.aspects))}, ${esc(Lib.heightText(p.lower, p.upper) + Lib.partOfDay(p.period))}</li>`).join('')}</ul>` : ''}
     ${d.halves ? `<p>The bulletin splits the day: ${chip(d.halves[0])} in the morning, ${chip(d.halves[1])} in the afternoon.</p>` : ''}
     ${Lib.trendText(d.trend) ? `<p>${Lib.trendText(d.trend)}</p>` : ''}
+    ${expected ? `<p>${expected}</p>` : ''}
     ${d.highlights ? `<p class="sub">Official note: ${esc(d.highlights)}</p>` : ''}
     ${d.sim ? `<p class="sub">Snow layers (simulated): ${esc(d.sim)}</p>` : ''}
     <div class="charts"><figure><figcaption>Region through the day (hours). ${d.window ? `Shaded: most critical ${win(d.window)}` : 'About the same all day'}</figcaption>${curveSvg(d.curve, d.window)}<figcaption>Hours are worked out from the weather. Against real accidents they were no better than a coin toss.</figcaption></figure>
