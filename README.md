@@ -30,7 +30,8 @@ that day, with 576 hectares of steep ground above it.
 
 - See the official level for today and tomorrow on a map, and an outlook for the three days after.
 - Search for a run, a ski area or a summit, or show what is within 15 km of you.
-- Open a region and go to its most exposed runs, or open a run and go to its region.
+- Open a region and go to its most exposed runs and summits, or open a run and go to its region.
+- Compare the model's outlook for the next day with what the warning service expects.
 - See which slopes and heights each official warning is about, and where the level is lower.
 - Send someone a link to exactly what you are looking at.
 
@@ -119,7 +120,7 @@ The scores above use weather issued close to each day, which flatters a forecast
 ahead. So since 27 December 2026 one outlook a day is saved as published in `data/outlooks/` and
 never changed. `python -m lawine.record` compares them with the official level once it is known
 and writes `data/outlook_record.json`. The app shows the result with the number of days behind
-it. Days ahead count from the last official level the outlook knew. There are too few days yet
+it, and says in words whether the model is ahead of or behind the guess that nothing changes. Days ahead count from the last official level the outlook knew. There are too few days yet
 to say anything.
 
 ### Does it match real accidents?
