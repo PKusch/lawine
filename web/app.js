@@ -124,7 +124,7 @@ function renderList() {
   if (state.tab === 'regions') {
     const rs = D.regions.filter((r) => (!state.province || r.province === state.province) && Lib.matches(state.q, r.name))
       .sort((a, b) => b.days[state.day].level - a.days[state.day].level || Math.max(...b.days[state.day].curve) - Math.max(...a.days[state.day].curve));
-    $('#count').textContent = Lib.countText(rs.length, 'regions');
+    $('#count').textContent = Lib.countText(rs.length, 'regions') + (rs.length > 1 ? `. Level ${Lib.mixText(rs.map((r) => r.days[state.day].level))}.` : '');
     list.innerHTML = rs.map((r, i) => {
       const d = r.days[state.day];
       return `<li tabindex="0" data-region="${esc(r.id)}" class="${state.sel === r ? 'sel' : ''}"><span class="rank">${i + 1}</span><div><div class="nm">${esc(r.name)}</div>

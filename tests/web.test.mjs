@@ -236,3 +236,8 @@ test('a day split in two names each half once', () => {
   assert.equal(Lib.heightLine(split), 'in the morning 3 above 2400 m, 2 below 2400 m; in the afternoon 3 above 2200 m, 2 below 2200 m');
   assert.equal(Lib.heightLine(split.slice(0, 1)), '');
 });
+
+test('how many regions have which level', () => {
+  assert.equal(Lib.mixText([2, 3, 2, 1]), '3 in 1 region, 2 in 2, 1 in 1');
+  assert.equal(Lib.mixText([2, 2]), '2 in 2 regions');
+});

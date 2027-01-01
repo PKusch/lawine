@@ -258,5 +258,12 @@ const Lib = {
     const [lat, lon] = [it.lat.toFixed(5), it.lon.toFixed(5)];
     return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
   },
+
+  /* "3 in 26 regions, 2 in 93, 1 in 19" */
+  mixText(levels) {
+    const n = {};
+    levels.forEach((l) => { n[l] = (n[l] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => b - a).map((l, i) => `${l} in ${n[l]}${i ? '' : n[l] === 1 ? ' region' : ' regions'}`).join(', ');
+  },
 };
 if (typeof module !== 'undefined') module.exports = Lib;
