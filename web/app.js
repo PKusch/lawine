@@ -66,7 +66,7 @@ function renderMap() {
     items().slice(0, 40).forEach((it, i) => {
       const m = L.circleMarker([it.lat, it.lon], { radius: 4 + it.d[state.day].i / 14, color: '#16202a', weight: 1.5,
         fillColor: '#fff', fillOpacity: 0.95 });
-      m.bindTooltip(`${i + 1}. ${esc(it.n)}`);
+      m.bindTooltip(`${i + 1}. ${esc(it.n)}: exposure ${it.d[state.day].i} of 100`);
       m.on('click', () => select(it));
       markerLayer.addLayer(m);
     });
